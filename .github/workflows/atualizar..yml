@@ -1,29 +1,41 @@
 name: Atualizar Tika Play
+
 on:
   schedule:
     - cron: "0 */6 * * *"
-  workflow_dispatch:
-    inputs:
-      modo:
-        description: "completo ou aovivo"
-        default: "completo"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  atualizar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Rodar pipeline
+
+      - name: Atualizar catálogo
         env:
-          XTREAM_ACCOUNTS_JSON: ${{ secrets.XTREAM_ACCOUNTS_JSON }}
-          NOVAS_LISTAS_PAINEL: ${{ vars.NOVAS_LISTAS_PAINEL }}
+          CATALOGO_M3U_URL: ${{ vars.CATALOGO_M3U_URL }}
+        run: python scripts/gerar_catalogos.py
+
+      - name: Validar JSONs
+        run: python scripts/validar_tudo.py
+
+      - name: Publicar se houver alterações
         run: |
-          if [ "${{ inputs.modo }}" = "aovivo" ]; then
-            python scripts/gerar_tika_play.py --aovivo
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for arq in data/canais.json data/filmes.json data/series.json data/catalogo.json; do
+            [ -e "$arq" ] && git add "$arq"
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: atualiza catalogos"
+            git push
           else
-            python scripts/gerar_tika_play.py
+            echo "Sem alterações."
           fi
-          python scripts/validar_catalogo.py
