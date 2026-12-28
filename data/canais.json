@@ -13,8 +13,8 @@
           "banner": "./logos/tvbrasil.png",
           "sinopse": "Programação pública nacional, jornalismo e cultura em direto.",
           "fontes": [
-            { "nome": "Fonte 1 (HD)", "url": "http://zzzip.lat:80/65689527/29278256/235941.m3u8" },
-            { "nome": "Fonte 2 (FHD)", "url": "http://zzzip.lat:80/65689527/29278256/235940.m3u8" }
+            { "nome": "Fonte 1 (HD)", "url": "https://zzzip.lat:80/65689527/29278256/235941.m3u8" },
+            { "nome": "Fonte 2 (FHD)", "url": "https://zzzip.lat:80/65689527/29278256/235940.m3u8" }
           ]
         },
         {
