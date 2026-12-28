@@ -1,0 +1,110 @@
+name: Atualizar e Validar Tika Play
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Roda todo dia às 06:00 (horário de Brasília = 09:00 UTC)
+    - cron: "0 9 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/**"
+      - ".github/workflows/tika-play.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tika-play-catalog
+  cancel-in-progress: false
+
+jobs:
+  atualizar-e-validar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Descomente se algum script em scripts/ for em Node.js
+      # - name: Configurar Node.js
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: "20"
+
+      - name: Instalar dependências Python (se existir requirements.txt)
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+      - name: Executar scripts de geração/atualização
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          # Ajuste o(s) nome(s) do(s) script(s) principal(is) do Tika Play:
+          if [ -f scripts/validar_catalogo.py ]; then
+            python scripts/validar_catalogo.py
+          else
+            echo "Nenhum script principal configurado ainda em scripts/."
+          fi
+
+      - name: Validar JSONs do Tika Play
+        run: |
+          python - <<'EOF'
+          import json
+          import pathlib
+          import sys
+
+          arquivos = [
+              "data/canais.json",
+              "data/filmes.json",
+              "data/series.json",
+              "data/destaques.json",
+          ]
+
+          erros = []
+          for caminho in arquivos:
+              p = pathlib.Path(caminho)
+              if not p.exists():
+                  print(f"[AVISO] {caminho} não encontrado (ignorado).")
+                  continue
+              if p.stat().st_size == 0:
+                  erros.append(f"{caminho} está vazio.")
+                  continue
+              try:
+                  dados = json.loads(p.read_text(encoding="utf-8"))
+              except json.JSONDecodeError as e:
+                  erros.append(f"{caminho} inválido: {e}")
+                  continue
+
+              qtd = len(dados) if isinstance(dados, (list, dict)) else 1
+              print(f"[OK] {caminho} ({p.stat().st_size} bytes, {qtd} entrada(s))")
+
+          if erros:
+              print("\nErros encontrados:")
+              for erro in erros:
+                  print(f" - {erro}")
+              sys.exit(1)
+          EOF
+
+      - name: Commit e push se houver mudanças em data/
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração em data/. Nada para commitar."
+          else
+            git commit -m "chore(data): atualizar catalogos Tika Play"
+            git pull --rebase origin main
+            git push origin main
+          fi
