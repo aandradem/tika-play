@@ -9,8 +9,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
 
-def validar_prateleiras(path: Path) -> bool:
+def validar_prateleiras(path: Path, opcional: bool = False) -> bool:
     if not path.exists():
+        if opcional:
+            print(f"[INFO] {path.name} opcional não existe.")
+            return True
         print(f"[ERRO] {path} não existe.")
         return False
     try:
@@ -27,7 +30,12 @@ def validar_prateleiras(path: Path) -> bool:
 
 
 def main() -> None:
-    ok = all(validar_prateleiras(DATA_DIR / n) for n in ("canais.json", "filmes.json", "series.json"))
+    ok = all([
+        validar_prateleiras(DATA_DIR / "canais.json"),
+        validar_prateleiras(DATA_DIR / "filmes.json"),
+        validar_prateleiras(DATA_DIR / "series.json"),
+        validar_prateleiras(DATA_DIR / "restritos.json", opcional=True),
+    ])
     if not ok:
         sys.exit(1)
 
