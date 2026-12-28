@@ -1,0 +1,44 @@
+# Dependências e ambientes
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Segredos e variáveis locais
+.env
+.env.*
+!.env.example
+*secret*
+*token*
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Logs e saídas temporárias de scripts / automação
+*.log
+teste_saida/
+temp/
+tmp/
+*.bak
+*.tmp
+
+# Listas brutas e JSONs intermediários de cruzamento/importação
+data/*.m3u
+data/*.m3u8
+data/*_1.json
+data/*_2.json
+data/*_raw.json
+data/*_limpos.json
+data/catalogo.json
+
+# Garante os catálogos principais consumidos pelo Tika Play
+!data/canais.json
+!data/filmes.json
+!data/series.json
+!data/destaques.json
