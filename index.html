@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tika Play</title>
-  <link rel="stylesheet" href="./styles.css?" />  
+  <link rel="stylesheet" href="./style.css?v=20261228" />
 </head>
 <body>
   <div id="sidebarBackdrop" class="backdrop hidden"></div>
@@ -109,6 +109,10 @@
         <div id="playerLoader" class="player-loader hidden">
           <div class="spinner"></div>
           <span id="loaderMessage">A ligar...</span>
+          <div id="playerFallbackActions" class="player-fallback-actions hidden">
+            <a id="btnOpenExternal" class="primary-btn link-btn" href="#" target="_blank" rel="noopener noreferrer">Abrir link direto</a>
+            <button id="btnCopyStreamUrl" type="button" class="ghost-btn">Copiar URL</button>
+          </div>
         </div>
         <div id="playerToast" class="player-toast hidden"></div>
       </div>
