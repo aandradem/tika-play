@@ -3,102 +3,18 @@
   "icone": "🎞️",
   "prateleiras": [
     {
-      "titulo": "Em alta",
+      "titulo": "Demonstração",
       "itens": [
         {
-          "id": "ser-cronica-orbita-2026",
+          "id": "ser-demo-01",
           "tipo": "serie",
-          "nome": "Crônicas da Órbita",
-          "ano": "2026",
-          "logo": "./posters/cronicas-orbita.jpg",
-          "banner": "./banners/cronicas-orbita.jpg",
-          "sinopse": "Uma estação de pesquisa em órbita baixa intercepta transmissões antigas de uma missão perdida.",
+          "nome": "Série Demo",
+          "logo": "",
           "episodios": [
             {
-              "titulo": "T01E01 — Silêncio no Radar",
+              "titulo": "T01E01 — Piloto",
               "fontes": [
-                { "nome": "Dublado 1080p", "url": "https://exemplo.com/cronicas-t01e01.m3u8" },
-                { "nome": "Legendado 1080p", "url": "https://exemplo.com/cronicas-t01e01-leg.mp4" }
-              ]
-            },
-            {
-              "titulo": "T01E02 — Janela de Reentrada",
-              "fontes": [
-                { "nome": "Dublado 1080p", "url": "https://exemplo.com/cronicas-t01e02.m3u8" }
-              ]
-            },
-            {
-              "titulo": "T02E01 — Novo Sinal",
-              "fontes": [
-                { "nome": "Dublado 1080p", "url": "https://exemplo.com/cronicas-t02e01.mp4" }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "ser-arquivo-noturno-2025",
-          "tipo": "serie",
-          "nome": "Arquivo Noturno",
-          "ano": "2025",
-          "logo": "./posters/arquivo-noturno.jpg",
-          "banner": "./banners/arquivo-noturno.jpg",
-          "sinopse": "Dois investigadores revisitam fitas de rádio dos anos 90 para solucionar casos arquivados.",
-          "episodios": [
-            {
-              "titulo": "T01E01 — Fita 04",
-              "fontes": [
-                { "nome": "1080p (Principal)", "url": "https://exemplo.com/arquivo-t01e01.m3u8" }
-              ]
-            },
-            {
-              "titulo": "T01E02 — Frequência Fantasma",
-              "fontes": [
-                { "nome": "1080p (Principal)", "url": "https://exemplo.com/arquivo-t01e02.m3u8" }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "titulo": "Animes & Clássicos",
-      "itens": [
-        {
-          "id": "ser-dragon-ball-z-classico",
-          "tipo": "serie",
-          "nome": "Dragon Ball Z",
-          "ano": "1989",
-          "logo": "./posters/dbz.jpg",
-          "banner": "./banners/dbz.jpg",
-          "sinopse": "Goku e seus aliados defendem a Terra contra ameaças interplanetárias cada vez maiores.",
-          "episodios": [
-            {
-              "titulo": "T01E01 — O Surgimento de Raditz",
-              "fontes": [
-                { "nome": "Dublado BR", "url": "https://exemplo.com/dbz-001.m3u8" }
-              ]
-            },
-            {
-              "titulo": "T01E02 — O Guerreiro Mais Forte do Mundo",
-              "fontes": [
-                { "nome": "Dublado BR", "url": "https://exemplo.com/dbz-002.m3u8" }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "ser-naruto-classico",
-          "tipo": "serie",
-          "nome": "Naruto Clássico",
-          "ano": "2002",
-          "logo": "./posters/naruto-classico.jpg",
-          "banner": "./banners/naruto-classico.jpg",
-          "sinopse": "Um jovem ninja determinado a conquistar o respeito da vila enfrenta suas primeiras missões.",
-          "episodios": [
-            {
-              "titulo": "T01E01 — Entrar! Naruto Uzumaki!",
-              "fontes": [
-                { "nome": "Dublado BR", "url": "https://exemplo.com/naruto-001.m3u8" }
+                { "nome": "MP4", "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" }
               ]
             }
           ]
