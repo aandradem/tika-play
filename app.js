@@ -14,7 +14,7 @@ const TAB_ENDPOINTS = {
 };
 const FALLBACK_CATALOG_URL = './data/catalogo.json';
 
-const ADULT_TEXT_RE = /\b(xxx|porn|porno|pornô|adult|adulto|hentai|sexo|sex|erotic|erotico|erótico|cam4|chaturbate|\+18|18\+|nsfw|onlyfans)\b/i;
+const ADULT_TEXT_RE = /(\b(xxx|porn|porno|pornô|hentai|cam4|chaturbate|onlyfans|nsfw)\b|\+18|18\+)/i;
 
 const COPY_BY_TAB = {
   home: { titulo: 'Início', unidade: ['título', 'títulos'], busca: 'Buscar em todo o catálogo...', vazio: 'Nenhum título disponível.' },
@@ -167,19 +167,24 @@ function getProgressPct(item) {
 }
 
 function openPinModal(mode = state.pin ? 'settings' : 'setup') {
-  els.pinError.classList.add('hidden');
-  els.pinInput.value = '';
-  els.hideAdultCheckbox.checked = state.hideAdult;
-  els.pinTitle.textContent = mode === 'setup' ? 'Definir PIN parental' : 'Definições de bloqueio';
-  els.pinDesc.textContent = mode === 'setup'
-    ? 'Crie um PIN de 4 dígitos. Conteúdos adultos continuam bloqueados e ocultos por padrão.'
-    : 'Introduza o PIN atual para alterar as definições de bloqueio.';
+  if (!els.pinModal) return;
+  els.pinError?.classList.add('hidden');
+  if (els.pinInput) els.pinInput.value = '';
+  if (els.hideAdultCheckbox) els.hideAdultCheckbox.checked = state.hideAdult;
+  if (els.pinTitle) els.pinTitle.textContent = mode === 'setup' ? 'Definir PIN parental' : 'Definições de bloqueio';
+  if (els.pinDesc) {
+    els.pinDesc.textContent = mode === 'setup'
+      ? 'Crie um PIN de 4 dígitos. Conteúdos adultos continuam bloqueados e ocultos por padrão.'
+      : 'Introduza o PIN atual para alterar as definições de bloqueio.';
+  }
   els.pinModal.dataset.mode = mode;
   els.pinModal.classList.remove('hidden');
-  setTimeout(() => els.pinInput.focus(), 50);
+  setTimeout(() => els.pinInput?.focus(), 50);
 }
 
-function closePinModal() { els.pinModal.classList.add('hidden'); }
+function closePinModal() {
+  els.pinModal?.classList.add('hidden');
+}
 
 const normalizeSources = (item) => {
   const raw = Array.isArray(item.fontes) && item.fontes.length
@@ -347,28 +352,31 @@ function toggleFavorite(itemId, event) {
 }
 
 function syncHeroFavButton() {
-  if (!state.heroItem) return;
+  if (!state.heroItem || !els.btnHeroFav) return;
   const inList = state.favorites.has(state.heroItem.id);
   els.btnHeroFav.classList.toggle('active', inList);
   els.btnHeroFav.textContent = inList ? '✓ Na minha lista' : '+ Na minha lista';
 }
 
 function syncModalFavButton() {
-  if (!state.currentItem) return;
+  if (!state.currentItem || !els.btnFavModal) return;
   els.btnFavModal.classList.toggle('active', state.favorites.has(state.currentItem.id));
 }
 
 function setSidebarOpen(open) {
-  els.sidebar.classList.toggle('open', open);
-  els.sidebarBackdrop.classList.toggle('hidden', !open);
+  els.sidebar?.classList.toggle('open', open);
+  els.sidebarBackdrop?.classList.toggle('hidden', !open);
 }
 
 function applyViewMode() {
-  els.shelvesContainer.classList.toggle('grid-mode', state.viewMode === 'grid');
-  els.btnViewToggle.textContent = state.viewMode === 'grid' ? '⊞ Grelha' : '☰ Carrossel';
+  els.shelvesContainer?.classList.toggle('grid-mode', state.viewMode === 'grid');
+  if (els.btnViewToggle) {
+    els.btnViewToggle.textContent = state.viewMode === 'grid' ? '⊞ Grelha' : '☰ Carrossel';
+  }
 }
 
 function renderSidebar() {
+  if (!els.sidebarNav) return;
   els.sidebarNav.innerHTML = '';
   state.tabsMeta.forEach((meta) => {
     const cached = state.loadedTabs.get(meta.id);
@@ -390,15 +398,16 @@ function renderSidebar() {
 }
 
 function renderHero(entry) {
+  if (!els.heroBanner) return;
   const showHero = state.activeTab === 'home' && !state.searchQuery.trim();
   const allItems = (entry?.prateleiras || []).flatMap((s) => s.itens || []);
   const featured = allItems.find((i) => i.tipo !== 'canal') || allItems[0];
   if (!showHero || !featured) { els.heroBanner.classList.add('hidden'); state.heroItem = null; return; }
   state.heroItem = featured;
-  els.heroBadge.textContent = featured.tipo === 'serie' ? 'SÉRIE EM DESTAQUE' : featured.tipo === 'filme' ? 'FILME EM DESTAQUE' : 'AO VIVO AGORA';
-  els.heroTitle.textContent = featured.nome;
-  els.heroMeta.textContent = featured.sinopse || 'Disponível agora no Tika Play';
-  els.heroBackdrop.style.backgroundImage = featured.banner ? `url("${featured.banner}")` : 'none';
+  if (els.heroBadge) els.heroBadge.textContent = featured.tipo === 'serie' ? 'SÉRIE EM DESTAQUE' : featured.tipo === 'filme' ? 'FILME EM DESTAQUE' : 'AO VIVO AGORA';
+  if (els.heroTitle) els.heroTitle.textContent = featured.nome;
+  if (els.heroMeta) els.heroMeta.textContent = featured.sinopse || 'Disponível agora no Tika Play';
+  if (els.heroBackdrop) els.heroBackdrop.style.backgroundImage = featured.banner ? `url("${featured.banner}")` : 'none';
   syncHeroFavButton();
   els.heroBanner.classList.remove('hidden');
 }
@@ -424,7 +433,7 @@ function createCard(item) {
 
   const img = card.querySelector('img');
   if (img) img.addEventListener('error', () => { img.parentElement.innerHTML = `<span class="thumb-fallback">${initials}</span>`; });
-  card.querySelector('.btn-fav-card').addEventListener('click', (e) => toggleFavorite(item.id, e));
+  card.querySelector('.btn-fav-card')?.addEventListener('click', (e) => toggleFavorite(item.id, e));
   card.addEventListener('click', () => openPlayer(item, 0));
   return card;
 }
@@ -461,13 +470,14 @@ function renderShelf(title, items, shelfKey = title) {
 }
 
 function renderContent() {
+  if (!els.shelvesContainer) return;
   const copy = COPY_BY_TAB[state.activeTab] || COPY_BY_TAB.home;
   const q = state.searchQuery.trim().toLowerCase();
-  els.searchInput.placeholder = copy.busca;
+  if (els.searchInput) els.searchInput.placeholder = copy.busca;
   els.shelvesContainer.innerHTML = '';
 
   if (q) {
-    els.heroBanner.classList.add('hidden');
+    els.heroBanner?.classList.add('hidden');
     const pool = state.activeTab === 'favoritos'
       ? getAllItemsFlat().filter((i) => state.favorites.has(i.id))
       : getAllItemsFlat();
@@ -476,18 +486,18 @@ function renderContent() {
       (item._categoria || '').toLowerCase().includes(q) ||
       (item._prateleira || '').toLowerCase().includes(q)
     );
-    els.sectionTitle.textContent = `Resultados para "${state.searchQuery.trim()}"`;
-    els.sectionCount.textContent = formatCount(matches.length, 'home');
+    if (els.sectionTitle) els.sectionTitle.textContent = `Resultados para "${state.searchQuery.trim()}"`;
+    if (els.sectionCount) els.sectionCount.textContent = formatCount(matches.length, 'home');
     if (!matches.length) { els.shelvesContainer.innerHTML = `<p class="empty-state">${copy.vazio}</p>`; return; }
     els.shelvesContainer.appendChild(renderShelf('Encontrados', matches, 'search::matches'));
     return;
   }
 
   if (state.activeTab === 'favoritos') {
-    els.heroBanner.classList.add('hidden');
-    els.sectionTitle.textContent = copy.titulo;
+    els.heroBanner?.classList.add('hidden');
+    if (els.sectionTitle) els.sectionTitle.textContent = copy.titulo;
     const favItems = getAllItemsFlat().filter((item) => state.favorites.has(item.id));
-    els.sectionCount.textContent = formatCount(favItems.length, 'favoritos');
+    if (els.sectionCount) els.sectionCount.textContent = formatCount(favItems.length, 'favoritos');
     if (!favItems.length) { els.shelvesContainer.innerHTML = `<p class="empty-state">${copy.vazio}</p>`; return; }
     els.shelvesContainer.appendChild(renderShelf('Guardados na sua lista', favItems, 'favs::list'));
     return;
@@ -495,10 +505,10 @@ function renderContent() {
 
   const entry = state.loadedTabs.get(state.activeTab);
   renderHero(entry);
-  els.sectionTitle.textContent = copy.titulo;
+  if (els.sectionTitle) els.sectionTitle.textContent = copy.titulo;
 
   if (!entry) {
-    els.sectionCount.textContent = formatCount(0);
+    if (els.sectionCount) els.sectionCount.textContent = formatCount(0);
     els.shelvesContainer.innerHTML = `<p class="empty-state">${copy.vazio}</p>`;
     return;
   }
@@ -516,7 +526,7 @@ function renderContent() {
       els.shelvesContainer.appendChild(renderShelf(shelf.titulo, shelf.itens, `${state.activeTab}::${shelf.titulo}`));
     }
   }
-  els.sectionCount.textContent = formatCount(totalVisible);
+  if (els.sectionCount) els.sectionCount.textContent = formatCount(totalVisible);
   if (!totalVisible) els.shelvesContainer.innerHTML = `<p class="empty-state">${copy.vazio}</p>`;
 }
 
@@ -525,15 +535,15 @@ async function switchTab(tabId, { resetSearch = true } = {}) {
   state.activeTab = key;
   if (resetSearch && state.searchQuery) {
     state.searchQuery = '';
-    els.searchInput.value = '';
-    els.clearSearch.classList.add('hidden');
+    if (els.searchInput) els.searchInput.value = '';
+    els.clearSearch?.classList.add('hidden');
   }
   const copy = COPY_BY_TAB[key] || COPY_BY_TAB.home;
-  els.sectionTitle.textContent = copy.titulo;
-  els.sectionCount.textContent = formatCount(0, key);
-  els.heroBanner.classList.add('hidden');
+  if (els.sectionTitle) els.sectionTitle.textContent = copy.titulo;
+  if (els.sectionCount) els.sectionCount.textContent = formatCount(0, key);
+  els.heroBanner?.classList.add('hidden');
   renderSidebar();
-  els.shelvesContainer.innerHTML = '<div class="loading-spinner">A carregar...</div>';
+  if (els.shelvesContainer) els.shelvesContainer.innerHTML = '<div class="loading-spinner">A carregar...</div>';
 
   if (key === 'favoritos') await preloadAllCategories();
   else await loadTabData(key);
@@ -543,6 +553,7 @@ async function switchTab(tabId, { resetSearch = true } = {}) {
 }
 
 function showToast(msg) {
+  if (!els.playerToast) return;
   els.playerToast.textContent = msg;
   els.playerToast.classList.remove('hidden');
   clearTimeout(state.toastTimer);
@@ -553,6 +564,7 @@ function destroyHls() { if (state.hls) { state.hls.destroy(); state.hls = null; 
 function getCurrentEpisode() { return state.currentSeasons[state.currentSeasonIndex]?.episodios?.[state.currentEpisodeIndex] || null; }
 
 function renderSourcesMenuForList(fontes) {
+  if (!els.sourcesMenu) return;
   els.sourcesMenu.innerHTML = '';
   (fontes || []).forEach((src, idx) => {
     const btn = document.createElement('button');
@@ -568,20 +580,21 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
   state.currentSourcesList = fontes || [];
   const fonte = state.currentSourcesList[index];
   if (!fonte || !fonte.url) {
-    els.loaderMessage.textContent = 'Sem fonte válida disponível.';
-    els.playerLoader.classList.remove('hidden');
+    if (els.loaderMessage) els.loaderMessage.textContent = 'Sem fonte válida disponível.';
+    els.playerLoader?.classList.remove('hidden');
     return;
   }
 
   state.currentSourceIndex = index;
   const prefixo = state.currentItem?.tipo === 'canal' ? 'Ao vivo' : state.currentItem?.tipo === 'serie' ? 'Série' : 'Filme';
-  els.playerSourceBadge.textContent = `${prefixo} • ${fonte.nome || 'Principal'}`;
-  els.loaderMessage.textContent = 'A ligar...';
-  els.playerLoader.classList.remove('hidden');
+  if (els.playerSourceBadge) els.playerSourceBadge.textContent = `${prefixo} • ${fonte.nome || 'Principal'}`;
+  if (els.loaderMessage) els.loaderMessage.textContent = 'A ligar...';
+  els.playerLoader?.classList.remove('hidden');
   renderSourcesMenuForList(state.currentSourcesList);
   destroyHls();
 
   const video = els.videoElement;
+  if (!video) return;
   const url = fonte.url;
   const isHls = /\.m3u8(\?.*)?$/i.test(url);
   const isMixedContent = window.location.protocol === 'https:' && /^http:\/\//i.test(url);
@@ -590,7 +603,7 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
   const resumeTime = state.currentItem?.tipo !== 'canal' && resumeKey ? (state.progress[resumeKey]?.time || 0) : 0;
 
   const onReady = () => {
-    els.playerLoader.classList.add('hidden');
+    els.playerLoader?.classList.add('hidden');
     if (resumeTime > 10 && video.duration && resumeTime < video.duration - 15) {
       video.currentTime = resumeTime;
       showToast(`Retomando em ${Math.floor(resumeTime / 60)}m${resumeTime % 60}s`);
@@ -602,8 +615,10 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
     if (autoFailover && index + 1 < state.currentSourcesList.length) {
       playSourceOnList(state.currentSourcesList, index + 1, true, resumeKey);
     } else {
-      els.playerLoader.classList.remove('hidden');
-      els.loaderMessage.textContent = isMixedContent ? 'Bloqueado por Mixed Content ou CORS.' : 'Não foi possível reproduzir este sinal.';
+      els.playerLoader?.classList.remove('hidden');
+      if (els.loaderMessage) {
+        els.loaderMessage.textContent = isMixedContent ? 'Bloqueado por Mixed Content ou CORS.' : 'Não foi possível reproduzir este sinal.';
+      }
     }
   };
 
@@ -626,12 +641,14 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
 function populateEpisodesSelect(seasonIdx, epIdx = 0) {
   state.currentSeasonIndex = seasonIdx;
   const eps = state.currentSeasons[seasonIdx]?.episodios || [];
-  els.episodeSelect.innerHTML = eps.map((ep, i) => `<option value="${i}">${ep.titulo}</option>`).join('');
-  state.currentEpisodeIndex = Math.min(epIdx, Math.max(0, eps.length - 1));
-  els.episodeSelect.value = String(state.currentEpisodeIndex);
+  if (els.episodeSelect) {
+    els.episodeSelect.innerHTML = eps.map((ep, i) => `<option value="${i}">${ep.titulo}</option>`).join('');
+    state.currentEpisodeIndex = Math.min(epIdx, Math.max(0, eps.length - 1));
+    els.episodeSelect.value = String(state.currentEpisodeIndex);
+  }
   const ep = eps[state.currentEpisodeIndex];
   if (ep) {
-    els.playerTitle.textContent = `${state.currentItem.nome} — ${ep.titulo}`;
+    if (els.playerTitle) els.playerTitle.textContent = `${state.currentItem.nome} — ${ep.titulo}`;
     playSourceOnList(ep.fontes || [], 0, true, progressKey(state.currentItem, ep.titulo));
   }
 }
@@ -640,7 +657,7 @@ function playNextEpisode() {
   const eps = state.currentSeasons[state.currentSeasonIndex]?.episodios || [];
   if (state.currentEpisodeIndex + 1 < eps.length) populateEpisodesSelect(state.currentSeasonIndex, state.currentEpisodeIndex + 1);
   else if (state.currentSeasonIndex + 1 < state.currentSeasons.length) {
-    els.seasonSelect.value = String(state.currentSeasonIndex + 1);
+    if (els.seasonSelect) els.seasonSelect.value = String(state.currentSeasonIndex + 1);
     populateEpisodesSelect(state.currentSeasonIndex + 1, 0);
   }
 }
@@ -650,17 +667,19 @@ function openPlayer(item, sourceIndex = 0) {
   state.currentItem = item;
   pushRecent(item.id);
   syncModalFavButton();
-  els.playerModal.classList.remove('hidden');
+  els.playerModal?.classList.remove('hidden');
 
   state.currentSeasons = item.temporadas || [];
   if (state.currentSeasons.length > 0) {
-    els.episodesBar.classList.remove('hidden');
-    els.seasonSelect.innerHTML = state.currentSeasons.map((t, i) => `<option value="${i}">${t.nome}</option>`).join('');
-    els.seasonSelect.value = '0';
+    els.episodesBar?.classList.remove('hidden');
+    if (els.seasonSelect) {
+      els.seasonSelect.innerHTML = state.currentSeasons.map((t, i) => `<option value="${i}">${t.nome}</option>`).join('');
+      els.seasonSelect.value = '0';
+    }
     populateEpisodesSelect(0, 0);
   } else {
-    els.episodesBar.classList.add('hidden');
-    els.playerTitle.textContent = item.nome;
+    els.episodesBar?.classList.add('hidden');
+    if (els.playerTitle) els.playerTitle.textContent = item.nome;
     playSourceOnList(item.fontes || [], sourceIndex, true, progressKey(item));
   }
 }
@@ -668,19 +687,21 @@ function openPlayer(item, sourceIndex = 0) {
 function closePlayer() {
   saveProgress(true);
   destroyHls();
-  els.videoElement.pause();
-  els.videoElement.removeAttribute('src');
-  els.videoElement.load();
-  els.sourcesMenu.classList.add('hidden');
-  els.episodesBar.classList.add('hidden');
-  els.playerModal.classList.add('hidden');
+  if (els.videoElement) {
+    els.videoElement.pause();
+    els.videoElement.removeAttribute('src');
+    els.videoElement.load();
+  }
+  els.sourcesMenu?.classList.add('hidden');
+  els.episodesBar?.classList.add('hidden');
+  els.playerModal?.classList.add('hidden');
   state.currentItem = null;
   state.currentSourcesList = [];
   if (state.activeTab === 'home') renderContent();
 }
 
 function bindEvents() {
-  els.btnToggleSidebar?.addEventListener('click', () => setSidebarOpen(!els.sidebar.classList.contains('open')));
+  els.btnToggleSidebar?.addEventListener('click', () => setSidebarOpen(!els.sidebar?.classList.contains('open')));
   els.sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
   els.btnViewToggle?.addEventListener('click', () => {
     state.viewMode = state.viewMode === 'grid' ? 'carousel' : 'grid';
@@ -691,28 +712,37 @@ function bindEvents() {
   els.btnPinSettings?.addEventListener('click', () => { setSidebarOpen(false); openPinModal(state.pin ? 'settings' : 'setup'); });
   els.btnClosePin?.addEventListener('click', closePinModal);
   els.btnPinSubmit?.addEventListener('click', () => {
-    const mode = els.pinModal.dataset.mode;
-    const val = els.pinInput.value.trim();
+    const mode = els.pinModal?.dataset.mode;
+    const val = (els.pinInput?.value || '').trim();
     if (mode === 'setup') {
-      if (!/^\d{4}$/.test(val)) { els.pinError.textContent = 'Use exatamente 4 dígitos.'; els.pinError.classList.remove('hidden'); return; }
+      if (!/^\d{4}$/.test(val)) {
+        if (els.pinError) { els.pinError.textContent = 'Use exatamente 4 dígitos.'; els.pinError.classList.remove('hidden'); }
+        return;
+      }
       state.pin = val;
       localStorage.setItem(STORAGE_PIN_KEY, val);
-      state.hideAdult = els.hideAdultCheckbox.checked;
+      state.hideAdult = Boolean(els.hideAdultCheckbox?.checked);
       localStorage.setItem(STORAGE_HIDE_ADULT_KEY, state.hideAdult ? '1' : '0');
       closePinModal();
       renderContent();
       return;
     }
-    if (state.pin && val !== state.pin) { els.pinError.textContent = 'PIN incorreto.'; els.pinError.classList.remove('hidden'); return; }
-    state.hideAdult = els.hideAdultCheckbox.checked;
+    if (state.pin && val !== state.pin) {
+      if (els.pinError) { els.pinError.textContent = 'PIN incorreto.'; els.pinError.classList.remove('hidden'); }
+      return;
+    }
+    state.hideAdult = Boolean(els.hideAdultCheckbox?.checked);
     localStorage.setItem(STORAGE_HIDE_ADULT_KEY, state.hideAdult ? '1' : '0');
     closePinModal();
     renderContent();
   });
 
   els.btnPinReset?.addEventListener('click', () => {
-    const val = els.pinInput.value.trim();
-    if (state.pin && val !== state.pin) { els.pinError.textContent = 'Digite o PIN atual para remover.'; els.pinError.classList.remove('hidden'); return; }
+    const val = (els.pinInput?.value || '').trim();
+    if (state.pin && val !== state.pin) {
+      if (els.pinError) { els.pinError.textContent = 'Digite o PIN atual para remover.'; els.pinError.classList.remove('hidden'); }
+      return;
+    }
     state.pin = '';
     state.hideAdult = true;
     localStorage.removeItem(STORAGE_PIN_KEY);
@@ -721,35 +751,63 @@ function bindEvents() {
     renderContent();
   });
 
-  els.searchInput.addEventListener('input', async (e) => {
+  els.searchInput?.addEventListener('input', async (e) => {
     state.searchQuery = e.target.value;
-    els.clearSearch.classList.toggle('hidden', !state.searchQuery);
+    els.clearSearch?.classList.toggle('hidden', !state.searchQuery);
     if (state.searchQuery.trim()) await preloadAllCategories();
     renderContent();
   });
-  els.clearSearch.addEventListener('click', () => { state.searchQuery = ''; els.searchInput.value = ''; els.clearSearch.classList.add('hidden'); renderContent(); });
+  els.clearSearch?.addEventListener('click', () => {
+    state.searchQuery = '';
+    if (els.searchInput) els.searchInput.value = '';
+    els.clearSearch.classList.add('hidden');
+    renderContent();
+  });
 
-  els.btnClosePlayer.addEventListener('click', closePlayer);
+  els.btnClosePlayer?.addEventListener('click', closePlayer);
   els.seasonSelect?.addEventListener('change', (e) => populateEpisodesSelect(Number(e.target.value) || 0, 0));
   els.episodeSelect?.addEventListener('change', (e) => populateEpisodesSelect(state.currentSeasonIndex, Number(e.target.value) || 0));
   els.btnNextEpisode?.addEventListener('click', playNextEpisode);
   els.btnHeroPlay?.addEventListener('click', () => { if (state.heroItem) openPlayer(state.heroItem, 0); });
   els.btnHeroFav?.addEventListener('click', () => { if (state.heroItem) toggleFavorite(state.heroItem.id); });
-  els.btnSources.addEventListener('click', (e) => { e.stopPropagation(); els.sourcesMenu.classList.toggle('hidden'); });
-  document.addEventListener('click', () => els.sourcesMenu.classList.add('hidden'));
-  els.btnFavModal.addEventListener('click', () => { if (state.currentItem) toggleFavorite(state.currentItem.id); });
+  els.btnSources?.addEventListener('click', (e) => { e.stopPropagation(); els.sourcesMenu?.classList.toggle('hidden'); });
+  document.addEventListener('click', () => els.sourcesMenu?.classList.add('hidden'));
+  els.btnFavModal?.addEventListener('click', () => { if (state.currentItem) toggleFavorite(state.currentItem.id); });
 
-  els.videoElement.addEventListener('timeupdate', () => saveProgress(false));
-  els.videoElement.addEventListener('ended', () => { saveProgress(true); if (state.currentSeasons.length > 0) playNextEpisode(); });
+  els.videoElement?.addEventListener('timeupdate', () => saveProgress(false));
+  els.videoElement?.addEventListener('ended', () => {
+    saveProgress(true);
+    if (state.currentSeasons.length > 0) playNextEpisode();
+  });
 
-  els.btnPip.addEventListener('click', async () => {
+  els.btnPip?.addEventListener('click', async () => {
+    if (!els.videoElement) return;
     if (document.pictureInPictureElement) await document.exitPictureInPicture().catch(() => {});
     else await els.videoElement.requestPictureInPicture?.().catch(() => {});
   });
-  els.btnFullscreen.addEventListener('click', () => {
-    const wrapper = els.playerModal.querySelector('.video-wrapper');
+
+  els.btnFullscreen?.addEventListener('click', () => {
+    const wrapper = els.playerModal?.querySelector('.video-wrapper');
+    if (!wrapper) return;
     if (!document.fullscreenElement) wrapper.requestFullscreen?.().catch(() => {});
     else document.exitFullscreen?.().catch(() => {});
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      setSidebarOpen(false);
+      els.sourcesMenu?.classList.add('hidden');
+      closePinModal();
+      return;
+    }
+    if (!els.videoElement || els.playerModal?.classList.contains('hidden')) return;
+    if (['INPUT', 'SELECT'].includes(document.activeElement?.tagName || '')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      els.videoElement.paused ? els.videoElement.play().catch(() => {}) : els.videoElement.pause();
+    }
+    if (e.key.toLowerCase() === 'm') els.videoElement.muted = !els.videoElement.muted;
+    if (e.key.toLowerCase() === 'f') els.btnFullscreen?.click();
   });
 }
 
