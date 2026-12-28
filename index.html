@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tika Play — Filmes, Séries e TV ao Vivo</title>
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tika Play">
+  <meta name="theme-color" content="#0b0c10">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./logos/playtv.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js" defer></script>
+
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-left">
+      <button class="btn-icon mobile-only" id="btnToggleSidebar" type="button" title="Menu" aria-label="Abrir menu">☰</button>
+      <div class="logo">
+        <span class="logo-red">TIKA</span><span class="logo-white">PLAY</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Buscar em todo o catálogo..." autocomplete="off">
+        <button id="clearSearch" class="btn-clear hidden" type="button" aria-label="Limpar busca">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-label">Explorar</div>
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <section class="hero-banner hidden" id="heroBanner">
+        <div class="hero-backdrop" id="heroBackdrop"></div>
+        <div class="hero-gradient"></div>
+        <div class="hero-content">
+          <span class="hero-badge" id="heroBadge">EM DESTAQUE</span>
+          <h1 class="hero-title" id="heroTitle">Título em Destaque</h1>
+          <p class="hero-meta" id="heroMeta">HD • Catálogo Tika Play</p>
+          <div class="hero-actions">
+            <button type="button" class="btn-hero-play" id="btnHeroPlay">▶ Assistir</button>
+            <button type="button" class="btn-hero-list" id="btnHeroFav">+ Minha lista</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-header" id="sectionHeader">
+        <div class="section-title-group">
+          <h2 id="sectionTitle">Início</h2>
+          <span class="count-badge" id="sectionCount">0 títulos</span>
+        </div>
+        <button type="button" class="btn-view-toggle" id="btnViewToggle" title="Alternar carrossel ou grade">⊞ Grade</button>
+      </div>
+
+      <div id="shelvesContainer" class="shelves-container">
+        <div class="loading-spinner">Carregando catálogo...</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Fallback JSON embutido -->
+  <script id="fallbackCatalogJson" type="application/json">
+  {
+    "categorias": [
+      {
+        "id": "canais",
+        "nome": "Canais",
+        "icone": "📺",
+        "prateleiras": [
+          {
+            "titulo": "Ao vivo agora",
+            "itens": [
+              {
+                "id": "demo-hls",
+                "tipo": "canal",
+                "nome": "Big Buck Bunny (Ao Vivo)",
+                "logo": "./logos/playtv.png",
+                "sinopse": "Transmissão contínua em alta definição.",
+                "fontes": [
+                  { "nome": "Fonte 1 (HLS)", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "filmes",
+        "nome": "Filmes",
+        "icone": "🎬",
+        "prateleiras": [
+          {
+            "titulo": "Em alta",
+            "itens": [
+              {
+                "id": "demo-mp4",
+                "tipo": "filme",
+                "nome": "Sintel",
+                "ano": "2010",
+                "logo": "./posters/sintel.jpg",
+                "sinopse": "Uma jovem guerreira cruza terras geladas em busca do dragão que criou.",
+                "fontes": [
+                  { "nome": "1080p", "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "series",
+        "nome": "Séries",
+        "icone": "🎞️",
+        "prateleiras": []
+      }
+    ]
+  }
+  </script>
+
+  <!-- Player Modal -->
+  <div class="player-modal hidden" id="playerModal">
+    <div class="player-topbar">
+      <div class="player-info">
+        <button class="btn-back" id="btnClosePlayer" type="button" title="Voltar">‹ Voltar</button>
+        <div class="player-title-box">
+          <h3 id="playerTitle">Título</h3>
+          <span class="source-status-badge" id="playerSourceBadge">Fonte 1</span>
+        </div>
+      </div>
+
+      <div class="player-actions">
+        <div class="dropdown" id="sourceSelectorDropdown">
+          <button class="btn-dropdown" id="btnSources" type="button">Áudio / Fonte ▾</button>
+          <div class="dropdown-menu hidden" id="sourcesMenu"></div>
+        </div>
+        <button class="btn-icon" id="btnFavModal" type="button" title="Minha lista">★</button>
+        <button class="btn-icon" id="btnPip" type="button" title="Picture in Picture">🗗</button>
+        <button class="btn-icon" id="btnFullscreen" type="button" title="Tela cheia">⛶</button>
+      </div>
+    </div>
+
+    <div class="episodes-bar hidden" id="episodesBar">
+      <label for="seasonSelect" class="episodes-label">Temporada:</label>
+      <select id="seasonSelect" class="episodes-select episodes-select-sm"></select>
+
+      <label for="episodeSelect" class="episodes-label">Episódio:</label>
+      <select id="episodeSelect" class="episodes-select"></select>
+
+      <button type="button" class="btn-next-ep" id="btnNextEpisode">Próximo ▶|</button>
+    </div>
+
+    <div class="video-wrapper">
+      <video id="videoElement" playsinline controls></video>
+      <div class="player-loader hidden" id="playerLoader">
+        <div class="spinner"></div>
+        <p id="loaderMessage">Carregando...</p>
+      </div>
+      <div class="player-toast hidden" id="playerToast"></div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

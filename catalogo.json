@@ -1,0 +1,7 @@
+{
+  "categorias": [
+    { "id": "canais", "nome": "Canais", "icone": "📺", "prateleiras": [] },
+    { "id": "filmes", "nome": "Filmes", "icone": "🎬", "prateleiras": [] },
+    { "id": "series", "nome": "Séries", "icone": "🎞️", "prateleiras": [] }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "nome": "Filmes",
+  "icone": "🎬",
+  "prateleiras": [
+    {
+      "titulo": "Em alta",
+      "itens": [
+        {
+          "id": "mov-sintel-2010",
+          "tipo": "filme",
+          "nome": "Sintel",
+          "ano": "2010",
+          "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/440px-Sintel_poster.jpg",
+          "banner": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Sintel_movie_poster.jpg/1280px-Sintel_movie_poster.jpg",
+          "sinopse": "Uma jovem guerreira cruza terras geladas e perigosas em busca do dragão que criou.",
+          "fontes": [
+            { "nome": "1080p (Principal)", "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4" },
+            { "nome": "720p (Reserva)", "url": "https://exemplo.com/sintel-720p.mp4" }
+          ]
+        },
+        {
+          "id": "mov-tears-of-steel-2012",
+          "tipo": "filme",
+          "nome": "Tears of Steel",
+          "ano": "2012",
+          "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tears_of_Steel_poster.jpg/440px-Tears_of_Steel_poster.jpg",
+          "banner": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tears_of_Steel_poster.jpg/1280px-Tears_of_Steel_poster.jpg",
+          "sinopse": "Em uma Amsterdã futurista, um grupo de cientistas tenta salvar o mundo de robôs gigantes.",
+          "fontes": [
+            { "nome": "1080p (Principal)", "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" }
+          ]
+        },
+        {
+          "id": "mov-spring-2019",
+          "tipo": "filme",
+          "nome": "Spring",
+          "ano": "2019",
+          "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Spring_Open_Movie_Poster.jpg/440px-Spring_Open_Movie_Poster.jpg",
+          "banner": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Spring_Open_Movie_Poster.jpg/1280px-Spring_Open_Movie_Poster.jpg",
+          "sinopse": "Uma jovem pastora e seu cão enfrentam espíritos antigos para manter o equilíbrio das estações.",
+          "fontes": [
+            { "nome": "Dublado / Original 1080p", "url": "https://exemplo.com/spring-1080p.m3u8" }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Lançamentos 2026",
+      "itens": [
+        {
+          "id": "mov-lancamento-01",
+          "tipo": "filme",
+          "nome": "Horizonte de Ferro",
+          "ano": "2026",
+          "logo": "./posters/horizonte-ferro.jpg",
+          "banner": "./banners/horizonte-ferro.jpg",
+          "sinopse": "Uma expedição isolada descobre uma estrutura enterrada sob o gelo e precisa voltar antes do inverno.",
+          "fontes": [
+            { "nome": "Dublado 1080p", "url": "https://exemplo.com/horizonte-ferro-dub.m3u8" },
+            { "nome": "Legendado 1080p", "url": "https://exemplo.com/horizonte-ferro-leg.m3u8" }
+          ]
+        },
+        {
+          "id": "mov-lancamento-02",
+          "tipo": "filme",
+          "nome": "Código Subterrâneo",
+          "ano": "2026",
+          "logo": "./posters/codigo-subterraneo.jpg",
+          "banner": "./banners/codigo-subterraneo.jpg",
+          "sinopse": "Um especialista em redes intercepta um sinal pirata que expõe uma operação secreta.",
+          "fontes": [
+            { "nome": "Dublado 1080p", "url": "https://exemplo.com/codigo-subterraneo.mp4" }
+          ]
+        },
+        {
+          "id": "mov-lancamento-03",
+          "tipo": "filme",
+          "nome": "Última Rota",
+          "ano": "2026",
+          "logo": "./posters/ultima-rota.jpg",
+          "banner": "./banners/ultima-rota.jpg",
+          "sinopse": "Na madrugada de São Paulo, um motorista aceita uma corrida que muda o rumo da noite.",
+          "fontes": [
+            { "nome": "Nacional 1080p", "url": "https://exemplo.com/ultima-rota.m3u8" }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Ação & Ficção Científica",
+      "itens": [
+        {
+          "id": "mov-acao-01",
+          "tipo": "filme",
+          "nome": "Órbita Zero",
+          "ano": "2025",
+          "logo": "./posters/orbita-zero.jpg",
+          "banner": "./banners/orbita-zero.jpg",
+          "sinopse": "Sem comunicação com a base, a tripulação precisa religar o reator antes da reentrada.",
+          "fontes": [
+            { "nome": "Dublado 1080p", "url": "https://exemplo.com/orbita-zero.m3u8" }
+          ]
+        },
+        {
+          "id": "mov-acao-02",
+          "tipo": "filme",
+          "nome": "Operação Fronteira",
+          "ano": "2024",
+          "logo": "./posters/operacao-fronteira.jpg",
+          "banner": "./banners/operacao-fronteira.jpg",
+          "sinopse": "Uma equipe de resgate tem até o amanhecer para atravessar a serra sob tempestade.",
+          "fontes": [
+            { "nome": "Dublado 1080p", "url": "https://exemplo.com/operacao-fronteira.mp4" }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Animação & Família",
+      "itens": [
+        {
+          "id": "mov-big-buck-bunny-2008",
+          "tipo": "filme",
+          "nome": "Big Buck Bunny",
+          "ano": "2008",
+          "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/440px-Big_buck_bunny_poster_big.jpg",
+          "banner": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/1280px-Big_buck_bunny_poster_big.jpg",
+          "sinopse": "Um coelho gigante e pacífico decide dar uma lição em três roedores encrenqueiros da floresta.",
+          "fontes": [
+            { "nome": "1080p (Principal)", "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" }
+          ]
+        },
+        {
+          "id": "mov-fam-02",
+          "tipo": "filme",
+          "nome": "A Ilha das Nuvens",
+          "ano": "2025",
+          "logo": "./posters/ilha-nuvens.jpg",
+          "banner": "./banners/ilha-nuvens.jpg",
+          "sinopse": "Duas irmãs constroem um balão de papelão e embarcam numa aventura acima das nuvens.",
+          "fontes": [
+            { "nome": "Dublado 1080p", "url": "https://exemplo.com/ilha-nuvens.m3u8" }
+          ]
+        }
+      ]
+    }
+  ]
+}
