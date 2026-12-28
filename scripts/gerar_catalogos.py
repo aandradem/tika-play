@@ -92,6 +92,19 @@ def escrever_json_seguro(path: Path, payload: dict) -> bool:
     return True
 
 
+def build_home_payload(canais: dict, filmes: dict, series: dict) -> dict:
+    prateleiras: list[dict] = []
+    for origem, payload in (("Filmes", filmes), ("Séries", series), ("Canais", canais)):
+        for shelf in (payload.get("prateleiras") or [])[:2]:
+            itens = (shelf.get("itens") or [])[:12]
+            if itens:
+                prateleiras.append({
+                    "titulo": f"{origem} • {shelf.get('titulo', 'Destaques')}",
+                    "itens": itens,
+                })
+    return {"nome": "Início", "icone": "🏠", "prateleiras": prateleiras}
+
+
 def converter_m3u(texto: str) -> tuple[dict, dict, dict, int]:
     canais_grp: dict[str, list[dict]] = {}
     filmes_grp: dict[str, list[dict]] = {}
@@ -243,6 +256,10 @@ def main() -> None:
         escrever_json_seguro(DATA_DIR / "filmes.json", filmes)
     if total_s > 0:
         escrever_json_seguro(DATA_DIR / "series.json", series)
+
+    home_payload = build_home_payload(canais, filmes, series)
+    if home_payload["prateleiras"]:
+        escrever_json_seguro(DATA_DIR / "home.json", home_payload)
 
 
 if __name__ == "__main__":
