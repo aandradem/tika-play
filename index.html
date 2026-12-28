@@ -43,7 +43,7 @@
           <p id="heroMeta" class="hero-meta"></p>
           <div class="hero-actions">
             <button id="btnHeroPlay" type="button" class="light-btn">▶ Assistir</button>
-            <button id="btnHeroFav" type="button" class="ghost-btn">✓ Na minha lista</button>
+            <button id="btnHeroFav" type="button" class="ghost-btn">+ Na minha lista</button>
           </div>
         </div>
       </section>
@@ -59,18 +59,18 @@
     </main>
   </div>
 
-  <!-- Modal PIN / Controlo Parental -->
+  <!-- Modal PIN / Controle Parental -->
   <div id="pinModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="pin-box">
       <div class="pin-head">
         <strong id="pinTitle">PIN de Restritos</strong>
         <button id="btnClosePin" type="button" class="ghost-btn">✕</button>
       </div>
-      <p id="pinDesc" class="pin-desc">Introduza o PIN de 4 dígitos para aceder aos conteúdos restritos.</p>
+      <p id="pinDesc" class="pin-desc">Introduza o PIN de 4 dígitos para gerir o bloqueio parental.</p>
       <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
       <label class="pin-toggle">
-        <input id="hideAdultCheckbox" type="checkbox" />
-        <span>Ocultar aba Restritos do menu (bloqueio total)</span>
+        <input id="hideAdultCheckbox" type="checkbox" checked />
+        <span>Manter conteúdos adultos bloqueados e ocultos</span>
       </label>
       <div id="pinError" class="pin-error hidden"></div>
       <div class="pin-actions">
