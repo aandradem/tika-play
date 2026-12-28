@@ -223,7 +223,35 @@ button, select { font-family: inherit; border-radius: 10px; cursor: pointer; }
 }
 
 .shelves { display: flex; flex-direction: column; gap: 24px; }
-.shelf-title { margin: 0 0 10px; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: #e8edf7; }
+
+.shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.shelf-title {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e8edf7;
+}
+
+.btn-see-all {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-see-all:hover { border-color: rgba(255, 255, 255, 0.28); }
 
 .shelf-row {
   display: grid;
