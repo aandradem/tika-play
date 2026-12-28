@@ -1,110 +1,53 @@
-name: Atualizar e Validar Tika Play
+name: Atualizar Tika Play
 
 on:
-  workflow_dispatch:
   schedule:
-    # Roda todo dia às 06:00 (horário de Brasília = 09:00 UTC)
-    - cron: "0 9 * * *"
-  push:
-    branches:
-      - main
-    paths:
-      - "scripts/**"
-      - ".github/workflows/tika-play.yml"
-
-permissions:
-  contents: write
-
-concurrency:
-  group: tika-play-catalog
-  cancel-in-progress: false
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "aovivo ou completo"
+        default: "aovivo"
 
 jobs:
-  atualizar-e-validar:
+  atualizar:
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: write
     steps:
-      - name: Checkout do repositório
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
 
-      - name: Configurar Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      # Descomente se algum script em scripts/ for em Node.js
-      # - name: Configurar Node.js
-      #   uses: actions/setup-node@v4
-      #   with:
-      #     node-version: "20"
-
-      - name: Instalar dependências Python (se existir requirements.txt)
-        run: |
-          if [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          fi
-
-      - name: Executar scripts de geração/atualização
+      - name: Gerar listas e JSONs
         env:
-          PYTHONUNBUFFERED: "1"
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
-          # Ajuste o(s) nome(s) do(s) script(s) principal(is) do Tika Play:
-          if [ -f scripts/validar_catalogo.py ]; then
-            python scripts/validar_catalogo.py
+          if [ "${{ inputs.modo }}" = "completo" ]; then
+            python scripts/gerar_canais.py
           else
-            echo "Nenhum script principal configurado ainda em scripts/."
+            python scripts/gerar_canais.py --aovivo
+          fi
+          if [ -f data/canais.m3u ]; then
+            python scripts/m3u_para_tika.py data/canais.m3u data
           fi
 
-      - name: Validar JSONs do Tika Play
+      - name: Validar catálogos
         run: |
-          python - <<'EOF'
-          import json
-          import pathlib
-          import sys
+          python scripts/validar_catalogo.py
 
-          arquivos = [
-              "data/canais.json",
-              "data/filmes.json",
-              "data/series.json",
-              "data/destaques.json",
-          ]
-
-          erros = []
-          for caminho in arquivos:
-              p = pathlib.Path(caminho)
-              if not p.exists():
-                  print(f"[AVISO] {caminho} não encontrado (ignorado).")
-                  continue
-              if p.stat().st_size == 0:
-                  erros.append(f"{caminho} está vazio.")
-                  continue
-              try:
-                  dados = json.loads(p.read_text(encoding="utf-8"))
-              except json.JSONDecodeError as e:
-                  erros.append(f"{caminho} inválido: {e}")
-                  continue
-
-              qtd = len(dados) if isinstance(dados, (list, dict)) else 1
-              print(f"[OK] {caminho} ({p.stat().st_size} bytes, {qtd} entrada(s))")
-
-          if erros:
-              print("\nErros encontrados:")
-              for erro in erros:
-                  print(f" - {erro}")
-              sys.exit(1)
-          EOF
-
-      - name: Commit e push se houver mudanças em data/
+      - name: Publicar alterações
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
-          if git diff --cached --quiet; then
-            echo "Nenhuma alteração em data/. Nada para commitar."
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/canais.json data/filmes.json data/series.json data/saude_links.json aovivo.m3u restritos.txt
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: atualiza catalogos do Tika Play"
+            git push
           else
-            git commit -m "chore(data): atualizar catalogos Tika Play"
-            git pull --rebase origin main
-            git push origin main
+            echo "Sem alterações."
           fi
