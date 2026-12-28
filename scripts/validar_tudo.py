@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+
+
+def validar_prateleiras(path: Path) -> bool:
+    if not path.exists():
+        print(f"[ERRO] {path} não existe.")
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        print(f"[ERRO JSON] {path}:{exc.lineno}:{exc.colno} -> {exc.msg}")
+        return False
+    if not isinstance(data.get("prateleiras"), list):
+        print(f"[ERRO SCHEMA] {path} sem lista 'prateleiras'.")
+        return False
+    total = sum(len(p.get("itens", [])) for p in data["prateleiras"])
+    print(f"[OK] {path.name}: {len(data['prateleiras'])} prateleiras, {total} itens.")
+    return True
+
+
+def main() -> None:
+    ok = all(validar_prateleiras(DATA_DIR / n) for n in ("canais.json", "filmes.json", "series.json"))
+    if not ok:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
