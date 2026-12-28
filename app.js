@@ -179,9 +179,7 @@ function openPinModal(mode = state.pin ? 'settings' : 'setup') {
   setTimeout(() => els.pinInput.focus(), 50);
 }
 
-function closePinModal() {
-  els.pinModal.classList.add('hidden');
-}
+function closePinModal() { els.pinModal.classList.add('hidden'); }
 
 const normalizeSources = (item) => {
   const raw = Array.isArray(item.fontes) && item.fontes.length
@@ -551,13 +549,8 @@ function showToast(msg) {
   state.toastTimer = setTimeout(() => els.playerToast.classList.add('hidden'), 3200);
 }
 
-function destroyHls() {
-  if (state.hls) { state.hls.destroy(); state.hls = null; }
-}
-
-function getCurrentEpisode() {
-  return state.currentSeasons[state.currentSeasonIndex]?.episodios?.[state.currentEpisodeIndex] || null;
-}
+function destroyHls() { if (state.hls) { state.hls.destroy(); state.hls = null; } }
+function getCurrentEpisode() { return state.currentSeasons[state.currentSeasonIndex]?.episodios?.[state.currentEpisodeIndex] || null; }
 
 function renderSourcesMenuForList(fontes) {
   els.sourcesMenu.innerHTML = '';
@@ -695,21 +688,13 @@ function bindEvents() {
     applyViewMode();
   });
 
-  els.btnPinSettings?.addEventListener('click', () => {
-    setSidebarOpen(false);
-    openPinModal(state.pin ? 'settings' : 'setup');
-  });
+  els.btnPinSettings?.addEventListener('click', () => { setSidebarOpen(false); openPinModal(state.pin ? 'settings' : 'setup'); });
   els.btnClosePin?.addEventListener('click', closePinModal);
   els.btnPinSubmit?.addEventListener('click', () => {
     const mode = els.pinModal.dataset.mode;
     const val = els.pinInput.value.trim();
-
     if (mode === 'setup') {
-      if (!/^\d{4}$/.test(val)) {
-        els.pinError.textContent = 'Use exatamente 4 dígitos.';
-        els.pinError.classList.remove('hidden');
-        return;
-      }
+      if (!/^\d{4}$/.test(val)) { els.pinError.textContent = 'Use exatamente 4 dígitos.'; els.pinError.classList.remove('hidden'); return; }
       state.pin = val;
       localStorage.setItem(STORAGE_PIN_KEY, val);
       state.hideAdult = els.hideAdultCheckbox.checked;
@@ -718,12 +703,7 @@ function bindEvents() {
       renderContent();
       return;
     }
-
-    if (state.pin && val !== state.pin) {
-      els.pinError.textContent = 'PIN incorreto.';
-      els.pinError.classList.remove('hidden');
-      return;
-    }
+    if (state.pin && val !== state.pin) { els.pinError.textContent = 'PIN incorreto.'; els.pinError.classList.remove('hidden'); return; }
     state.hideAdult = els.hideAdultCheckbox.checked;
     localStorage.setItem(STORAGE_HIDE_ADULT_KEY, state.hideAdult ? '1' : '0');
     closePinModal();
@@ -732,11 +712,7 @@ function bindEvents() {
 
   els.btnPinReset?.addEventListener('click', () => {
     const val = els.pinInput.value.trim();
-    if (state.pin && val !== state.pin) {
-      els.pinError.textContent = 'Digite o PIN atual para remover.';
-      els.pinError.classList.remove('hidden');
-      return;
-    }
+    if (state.pin && val !== state.pin) { els.pinError.textContent = 'Digite o PIN atual para remover.'; els.pinError.classList.remove('hidden'); return; }
     state.pin = '';
     state.hideAdult = true;
     localStorage.removeItem(STORAGE_PIN_KEY);
@@ -751,9 +727,7 @@ function bindEvents() {
     if (state.searchQuery.trim()) await preloadAllCategories();
     renderContent();
   });
-  els.clearSearch.addEventListener('click', () => {
-    state.searchQuery = ''; els.searchInput.value = ''; els.clearSearch.classList.add('hidden'); renderContent();
-  });
+  els.clearSearch.addEventListener('click', () => { state.searchQuery = ''; els.searchInput.value = ''; els.clearSearch.classList.add('hidden'); renderContent(); });
 
   els.btnClosePlayer.addEventListener('click', closePlayer);
   els.seasonSelect?.addEventListener('change', (e) => populateEpisodesSelect(Number(e.target.value) || 0, 0));
