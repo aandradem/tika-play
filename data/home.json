@@ -2,17 +2,8 @@
   "nome": "Início",
   "icone": "🏠",
   "prateleiras": [
-    {
-      "titulo": "Filmes • Destaques",
-      "itens": []
-    },
-    {
-      "titulo": "Séries • Destaques",
-      "itens": []
-    },
-    {
-      "titulo": "Canais • Destaques",
-      "itens": []
-    }
+    { "titulo": "Filmes • Destaques", "itens": [] },
+    { "titulo": "Séries • Destaques", "itens": [] },
+    { "titulo": "Canais • Destaques", "itens": [] }
   ]
 }
