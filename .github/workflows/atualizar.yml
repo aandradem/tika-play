@@ -36,7 +36,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for arq in data/canais.json data/filmes.json data/series.json data/catalogo.json; do
+          for arq in data/canais.json data/filmes.json data/series.json data/home.json data/catalogo.json; do
             if [ -f "$arq" ]; then
               size=$(stat -c%s "$arq")
               if [ "$size" -gt 94371840 ]; then
