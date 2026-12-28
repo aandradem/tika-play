@@ -1,146 +1,222 @@
-import hashlib
-import json
-import re
-import sys
-from collections import defaultdict
-from pathlib import Path
+const ENDPOINTS = {
+  canais: './data/canais.json',
+  filmes: './data/filmes.json',
+  series: './data/series.json'
+};
 
-EXTINF_RE = re.compile(r'#EXTINF:-1\s*(.*),(.*)')
-ATTR_RE = re.compile(r'([\w-]+)="([^"]*)"')
-SERIES_RE = re.compile(r'^(.*?)\s*(?:[-–:|]\s*)?(?:S(\d{1,2})E(\d{1,3})|T(\d{1,2})E(\d{1,3}))', re.I)
-VOD_GROUP_RE = re.compile(r'\b(filme|filmes|movie|movies|vod|cinema)\b', re.I)
-SERIES_GROUP_RE = re.compile(r'\b(serie|series|série|séries|anime|animes|dorama|doramas|novela|novelas)\b', re.I)
-VOD_EXT_RE = re.compile(r'\.(mp4|mkv|avi|mov|m4v)(\?.*)?$', re.I)
+const state = {
+  tab: 'canais',
+  query: '',
+  data: {},
+  hls: null,
+  currentItem: null
+};
 
+const els = {
+  tabs: document.getElementById('tabs'),
+  searchInput: document.getElementById('searchInput'),
+  shelves: document.getElementById('shelves'),
+  modal: document.getElementById('playerModal'),
+  title: document.getElementById('playerTitle'),
+  episodeSelect: document.getElementById('episodeSelect'),
+  sourceSelect: document.getElementById('sourceSelect'),
+  video: document.getElementById('videoEl'),
+  status: document.getElementById('playerStatus'),
+  btnClose: document.getElementById('btnClose')
+};
 
-def slug_id(prefix: str, nome: str, extra: str = "") -> str:
-    digest = hashlib.md5(f"{nome}|{extra}".encode("utf-8")).hexdigest()[:8]
-    return f"{prefix}-{digest}"
+function normalizeSources(obj) {
+  const list = Array.isArray(obj?.fontes) ? obj.fontes : obj?.url ? [{ nome: 'Principal', url: obj.url }] : [];
+  return list
+    .map((f, i) => ({ nome: f?.nome || `Fonte ${i + 1}`, url: String(f?.url || '').trim() }))
+    .filter((f) => /^https?:\/\//i.test(f.url));
+}
 
+function getEpisodes(item) {
+  if (Array.isArray(item.episodios) && item.episodios.length) {
+    return item.episodios.map((ep, i) => ({
+      titulo: ep.titulo || `Episódio ${i + 1}`,
+      fontes: normalizeSources(ep)
+    }));
+  }
+  return [];
+}
 
-def limpar_logo(logo: str) -> str:
-    logo = (logo or "").strip()
-    if logo.startswith(".http://"):
-        return logo[1:]
-    if logo.startswith(".https://"):
-        return logo[1:]
-    return logo
+async function loadTab(tab) {
+  if (state.data[tab]) return state.data[tab];
+  const res = await fetch(ENDPOINTS[tab], { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  state.data[tab] = json;
+  return json;
+}
 
+function renderTabs() {
+  const defs = [
+    ['canais', '📺 Canais'],
+    ['filmes', '🎬 Filmes'],
+    ['series', '🎞️ Séries']
+  ];
+  els.tabs.innerHTML = '';
+  for (const [id, label] of defs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tab-btn ${state.tab === id ? 'active' : ''}`;
+    btn.textContent = label;
+    btn.onclick = () => selectTab(id);
+    els.tabs.appendChild(btn);
+  }
+}
 
-def converter_m3u(m3u_path: Path, out_dir: Path) -> None:
-    if not m3u_path.exists():
-        print(f"[SKIP] {m3u_path} não encontrado")
-        return
+function renderShelves() {
+  const payload = state.data[state.tab];
+  const q = state.query.trim().toLowerCase();
+  els.shelves.innerHTML = '';
+  if (!payload?.prateleiras?.length) {
+    els.shelves.innerHTML = '<p>Sem itens disponíveis.</p>';
+    return;
+  }
 
-    linhas = m3u_path.read_text(encoding="utf-8", errors="ignore").splitlines()
-    canais_grupos = defaultdict(dict)
-    filmes_grupos = defaultdict(dict)
-    series_mapa = defaultdict(lambda: {"grupo": "Séries", "logo": "", "episodios": []})
-    meta_atual = None
+  for (const shelf of payload.prateleiras) {
+    const itens = (shelf.itens || []).filter((it) => !q || String(it.nome || '').toLowerCase().includes(q));
+    if (!itens.length) continue;
 
-    for linha in linhas:
-        linha = linha.strip()
-        if not linha:
-            continue
-        if linha.startswith("#EXTINF"):
-            m = EXTINF_RE.match(linha)
-            attrs = dict(ATTR_RE.findall(m.group(1))) if m else {}
-            nome = (m.group(2) if m else "Sem título").strip()
-            grupo = (attrs.get("group-title") or "Outros").strip()
-            logo = limpar_logo(attrs.get("tvg-logo") or "")
-            meta_atual = {"nome": nome, "grupo": grupo, "logo": logo}
-            continue
-        if linha.startswith("#") or meta_atual is None:
-            continue
+    const sec = document.createElement('section');
+    sec.className = 'shelf';
+    sec.innerHTML = `<h3>${shelf.titulo || 'Catálogo'}</h3><div class="grid"></div>`;
+    const grid = sec.querySelector('.grid');
 
-        url = linha
-        nome = meta_atual["nome"]
-        grupo = meta_atual["grupo"]
-        logo = meta_atual["logo"]
-
-        m_ep = SERIES_RE.match(nome)
-        eh_serie = bool(SERIES_GROUP_RE.search(grupo) or m_ep)
-        eh_filme = not eh_serie and bool(VOD_GROUP_RE.search(grupo) or VOD_EXT_RE.search(url))
-
-        if eh_serie:
-            base_nome = (m_ep.group(1).strip() if m_ep else nome)
-            temp = m_ep.group(2) or m_ep.group(4) or "1" if m_ep else "1"
-            ep = m_ep.group(3) or m_ep.group(5) or "1" if m_ep else "1"
-            serie = series_mapa[base_nome.lower()]
-            serie["nome"] = base_nome
-            serie["grupo"] = grupo
-            serie["logo"] = serie["logo"] or logo
-            serie["episodios"].append({
-                "titulo": f"T{int(temp):02d}E{int(ep):02d} — {nome}",
-                "temporada": int(temp),
-                "fontes": [{"nome": "Fonte 1 (Principal)", "url": url}],
-            })
-        elif eh_filme:
-            chave = nome.lower()
-            item = filmes_grupos[grupo].setdefault(chave, {
-                "id": slug_id("mov", nome),
-                "tipo": "filme",
-                "nome": nome,
-                "logo": logo,
-                "banner": logo,
-                "sinopse": "",
-                "fontes": [],
-            })
-            if not any(f["url"] == url for f in item["fontes"]):
-                item["fontes"].append({"nome": f"Fonte {len(item['fontes']) + 1}", "url": url})
-        else:
-            chave = nome.lower()
-            item = canais_grupos[grupo].setdefault(chave, {
-                "id": slug_id("ch", nome),
-                "tipo": "canal",
-                "nome": nome,
-                "logo": logo,
-                "banner": logo,
-                "sinopse": "",
-                "fontes": [],
-            })
-            if not any(f["url"] == url for f in item["fontes"]):
-                item["fontes"].append({"nome": f"Fonte {len(item['fontes']) + 1}", "url": url})
-
-        meta_atual = None
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    canais_payload = {
-        "nome": "Canais",
-        "icone": "📺",
-        "prateleiras": [{"titulo": g, "itens": list(v.values())} for g, v in canais_grupos.items()],
+    for (const item of itens) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const logo = item.logo || '';
+      card.innerHTML = `
+        <img src="${logo}" alt="${item.nome}" onerror="this.style.display='none'" />
+        <div class="card-body">${item.nome}</div>
+      `;
+      card.onclick = () => openPlayer(item);
+      grid.appendChild(card);
     }
-    filmes_payload = {
-        "nome": "Filmes",
-        "icone": "🎬",
-        "prateleiras": [{"titulo": g, "itens": list(v.values())} for g, v in filmes_grupos.items()],
-    }
+    els.shelves.appendChild(sec);
+  }
+}
 
-    series_grupos = defaultdict(list)
-    for key, s in series_mapa.items():
-        series_grupos[s["grupo"]].append({
-            "id": slug_id("ser", s["nome"], key),
-            "tipo": "serie",
-            "nome": s["nome"],
-            "logo": s["logo"],
-            "banner": s["logo"],
-            "sinopse": "",
-            "episodios": s["episodios"],
-        })
-    series_payload = {
-        "nome": "Séries",
-        "icone": "🎞️",
-        "prateleiras": [{"titulo": g, "itens": itens} for g, itens in series_grupos.items()],
-    }
+function destroyHls() {
+  if (state.hls) {
+    state.hls.destroy();
+    state.hls = null;
+  }
+}
 
-    (out_dir / "canais.json").write_text(json.dumps(canais_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    (out_dir / "filmes.json").write_text(json.dumps(filmes_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    (out_dir / "series.json").write_text(json.dumps(series_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"OK: {len(canais_payload['prateleiras'])} grupos canais, {len(filmes_payload['prateleiras'])} grupos filmes, {len(series_mapa)} séries.")
+function playUrl(url, label) {
+  destroyHls();
+  els.video.pause();
+  els.video.removeAttribute('src');
+  els.video.load();
 
+  if (!url) {
+    els.status.textContent = 'Fonte sem URL válida.';
+    return;
+  }
 
-if __name__ == "__main__":
-    origem = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/canais.m3u")
-    destino = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("data")
-    converter_m3u(origem, destino)
+  const mixed = window.location.protocol === 'https:' && /^http:\/\//i.test(url);
+  els.status.textContent = mixed
+    ? `A tentar ${label} (aviso: stream HTTP em página HTTPS pode ser bloqueado).`
+    : `A ligar: ${label}`;
+
+  const isHls = /\.m3u8(\?.*)?$/i.test(url);
+  if (isHls && window.Hls && window.Hls.isSupported()) {
+    const hls = new window.Hls({ enableWorker: true });
+    state.hls = hls;
+    hls.loadSource(url);
+    hls.attachMedia(els.video);
+    hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+      els.status.textContent = `A reproduzir: ${label}`;
+      els.video.play().catch(() => {});
+    });
+    hls.on(window.Hls.Events.ERROR, (_, data) => {
+      if (data?.fatal) {
+        els.status.textContent = 'Falha HLS (CORS, bloqueio HTTPS ou stream offline).';
+      }
+    });
+  } else {
+    els.video.src = url;
+    els.video.oncanplay = () => {
+      els.status.textContent = `A reproduzir: ${label}`;
+      els.video.play().catch(() => {});
+    };
+    els.video.onerror = () => {
+      els.status.textContent = mixed
+        ? 'Bloqueado por Mixed Content (HTTP em HTTPS) ou CORS.'
+        : 'Não foi possível reproduzir este stream.';
+    };
+  }
+}
+
+function fillSources(fontes) {
+  els.sourceSelect.innerHTML = '';
+  fontes.forEach((f, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(idx);
+    opt.textContent = f.nome;
+    els.sourceSelect.appendChild(opt);
+  });
+  els.sourceSelect.onchange = () => {
+    const f = fontes[Number(els.sourceSelect.value) || 0];
+    if (f) playUrl(f.url, f.nome);
+  };
+  if (fontes[0]) playUrl(fontes[0].url, fontes[0].nome);
+  else els.status.textContent = 'Nenhuma fonte disponível.';
+}
+
+function openPlayer(item) {
+  state.currentItem = item;
+  els.title.textContent = item.nome;
+  els.modal.classList.remove('hidden');
+
+  const episodes = getEpisodes(item);
+  if (episodes.length) {
+    els.episodeSelect.classList.remove('hidden');
+    els.episodeSelect.innerHTML = episodes.map((ep, i) => `<option value="${i}">${ep.titulo}</option>`).join('');
+    els.episodeSelect.onchange = () => {
+      const ep = episodes[Number(els.episodeSelect.value) || 0];
+      els.title.textContent = `${item.nome} — ${ep.titulo}`;
+      fillSources(ep.fontes);
+    };
+    els.title.textContent = `${item.nome} — ${episodes[0].titulo}`;
+    fillSources(episodes[0].fontes);
+  } else {
+    els.episodeSelect.classList.add('hidden');
+    fillSources(normalizeSources(item));
+  }
+}
+
+function closePlayer() {
+  destroyHls();
+  els.video.pause();
+  els.video.removeAttribute('src');
+  els.video.load();
+  els.modal.classList.add('hidden');
+}
+
+async function selectTab(tab) {
+  state.tab = tab;
+  renderTabs();
+  els.shelves.innerHTML = '<p>A carregar...</p>';
+  try {
+    await loadTab(tab);
+    renderShelves();
+  } catch (err) {
+    els.shelves.innerHTML = `<p>Erro ao carregar ${tab}: ${err.message}</p>`;
+  }
+}
+
+els.searchInput.addEventListener('input', (e) => {
+  state.query = e.target.value;
+  renderShelves();
+});
+els.btnClose.addEventListener('click', closePlayer);
+els.modal.addEventListener('click', (e) => { if (e.target === els.modal) closePlayer(); });
+
+renderTabs();
+selectTab('canais');
