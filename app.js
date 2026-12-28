@@ -4,22 +4,23 @@ const STORAGE_PROGRESS_KEY = 'tika_play_progress_v1';
 const STORAGE_VIEW_KEY = 'tika_play_view_mode_v1';
 const STORAGE_PIN_KEY = 'tika_play_pin_v1';
 const STORAGE_HIDE_ADULT_KEY = 'tika_play_hide_adult_v1';
+const SHELF_PREVIEW_LIMIT = 24;
 
 const TAB_ENDPOINTS = {
   home: './data/home.json',
   canais: './data/canais.json',
   filmes: './data/filmes.json',
-  series: './data/series.json',
-  restritos: './data/restritos.json'
+  series: './data/series.json'
 };
 const FALLBACK_CATALOG_URL = './data/catalogo.json';
+
+const ADULT_TEXT_RE = /\b(xxx|porn|porno|pornô|adult|adulto|hentai|sexo|sex|erotic|erotico|erótico|cam4|chaturbate|\+18|18\+|nsfw|onlyfans)\b/i;
 
 const COPY_BY_TAB = {
   home: { titulo: 'Início', unidade: ['título', 'títulos'], busca: 'Buscar em todo o catálogo...', vazio: 'Nenhum título disponível.' },
   canais: { titulo: 'TV ao vivo', unidade: ['canal', 'canais'], busca: 'Buscar canais ao vivo...', vazio: 'Nenhum canal encontrado.' },
   filmes: { titulo: 'Filmes', unidade: ['filme', 'filmes'], busca: 'Buscar filmes...', vazio: 'Nenhum filme encontrado.' },
   series: { titulo: 'Séries', unidade: ['série', 'séries'], busca: 'Buscar séries...', vazio: 'Nenhuma série encontrada.' },
-  restritos: { titulo: 'Restritos', unidade: ['item', 'itens'], busca: 'Buscar restritos...', vazio: 'Nenhum conteúdo restrito disponível.' },
   favoritos: { titulo: 'Minha lista', unidade: ['item', 'itens'], busca: 'Buscar na minha lista...', vazio: 'A sua lista está vazia.' }
 };
 
@@ -28,8 +29,7 @@ const state = {
     { id: 'home', nome: 'Início', icone: '🏠' },
     { id: 'canais', nome: 'Canais', icone: '📺' },
     { id: 'filmes', nome: 'Filmes', icone: '🎬' },
-    { id: 'series', nome: 'Séries', icone: '🎞️' },
-    { id: 'restritos', nome: 'Restritos', icone: '🔒' }
+    { id: 'series', nome: 'Séries', icone: '🎞️' }
   ],
   activeTab: 'home',
   viewMode: 'carousel',
@@ -37,10 +37,9 @@ const state = {
   favorites: new Set(),
   recentIds: [],
   progress: {},
+  expandedShelves: new Set(),
   pin: '',
-  hideAdult: false,
-  adultUnlocked: false,
-  pinCallback: null,
+  hideAdult: true,
   loadedTabs: new Map(),
   allTabsPreloaded: false,
   fallbackCatalog: null,
@@ -117,13 +116,18 @@ function sanitizeUrl(url) {
   return u;
 }
 
+function isAdultItem(item, shelfTitle = '') {
+  return Boolean(item?.restrito || item?.tipo === 'restrito' || ADULT_TEXT_RE.test(`${item?.nome || ''} ${shelfTitle}`));
+}
+
 function loadUserStorage() {
   try { state.favorites = new Set(JSON.parse(localStorage.getItem(STORAGE_FAVS_KEY) || '[]')); } catch { state.favorites = new Set(); }
   try { state.recentIds = JSON.parse(localStorage.getItem(STORAGE_RECENT_KEY) || '[]'); } catch { state.recentIds = []; }
   try { state.progress = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_KEY) || '{}') || {}; } catch { state.progress = {}; }
   state.viewMode = localStorage.getItem(STORAGE_VIEW_KEY) === 'grid' ? 'grid' : 'carousel';
   state.pin = localStorage.getItem(STORAGE_PIN_KEY) || '';
-  state.hideAdult = localStorage.getItem(STORAGE_HIDE_ADULT_KEY) === '1';
+  const savedHide = localStorage.getItem(STORAGE_HIDE_ADULT_KEY);
+  state.hideAdult = savedHide === null ? true : savedHide === '1';
 }
 
 const saveFavorites = () => localStorage.setItem(STORAGE_FAVS_KEY, JSON.stringify([...state.favorites]));
@@ -162,15 +166,14 @@ function getProgressPct(item) {
   return Math.min(100, Math.max(0, Math.round((best.time / best.duration) * 100)));
 }
 
-function openPinModal({ mode = 'verify', onSuccess = null } = {}) {
-  state.pinCallback = onSuccess;
+function openPinModal(mode = state.pin ? 'settings' : 'setup') {
   els.pinError.classList.add('hidden');
   els.pinInput.value = '';
   els.hideAdultCheckbox.checked = state.hideAdult;
-  els.pinTitle.textContent = mode === 'setup' ? 'Definir PIN de 4 dígitos' : mode === 'settings' ? 'Definições de Restritos' : 'PIN de Restritos';
+  els.pinTitle.textContent = mode === 'setup' ? 'Definir PIN parental' : 'Definições de bloqueio';
   els.pinDesc.textContent = mode === 'setup'
-    ? 'Crie um PIN numérico de 4 dígitos para proteger os conteúdos restritos.'
-    : 'Introduza o PIN de 4 dígitos para confirmar.';
+    ? 'Crie um PIN de 4 dígitos. Conteúdos adultos continuam bloqueados e ocultos por padrão.'
+    : 'Introduza o PIN atual para alterar as definições de bloqueio.';
   els.pinModal.dataset.mode = mode;
   els.pinModal.classList.remove('hidden');
   setTimeout(() => els.pinInput.focus(), 50);
@@ -178,23 +181,6 @@ function openPinModal({ mode = 'verify', onSuccess = null } = {}) {
 
 function closePinModal() {
   els.pinModal.classList.add('hidden');
-  state.pinCallback = null;
-}
-
-function requireAdultAccess(onSuccess) {
-  if (state.hideAdult) {
-    showToast('Conteúdos restritos ocultos nas definições.');
-    return;
-  }
-  if (!state.pin) {
-    openPinModal({ mode: 'setup', onSuccess });
-    return;
-  }
-  if (state.adultUnlocked) {
-    onSuccess?.();
-    return;
-  }
-  openPinModal({ mode: 'verify', onSuccess });
 }
 
 const normalizeSources = (item) => {
@@ -252,13 +238,20 @@ function normalizeShelves(rawShelves, defaultType = 'canal', fallbackTitle = 'Ca
       temporadas
     };
   };
-  if (rawShelves.length && !Array.isArray(rawShelves[0]?.itens)) {
-    return [{ titulo: fallbackTitle, itens: rawShelves.map((it, idx) => mapItem(it, `${fallbackTitle}-${idx}`)) }];
-  }
-  return rawShelves.map((shelf, sIdx) => ({
-    titulo: shelf.titulo || shelf.nome || `Prateleira ${sIdx + 1}`,
-    itens: (shelf.itens || shelf.items || []).map((it, iIdx) => mapItem(it, `${sIdx}-${iIdx}`))
-  }));
+
+  const shelves = rawShelves.length && !Array.isArray(rawShelves[0]?.itens)
+    ? [{ titulo: fallbackTitle, itens: rawShelves.map((it, idx) => mapItem(it, `${fallbackTitle}-${idx}`)) }]
+    : rawShelves.map((shelf, sIdx) => ({
+        titulo: shelf.titulo || shelf.nome || `Prateleira ${sIdx + 1}`,
+        itens: (shelf.itens || shelf.items || []).map((it, iIdx) => mapItem(it, `${sIdx}-${iIdx}`))
+      }));
+
+  return shelves
+    .map((shelf) => ({
+      titulo: shelf.titulo,
+      itens: (shelf.itens || []).filter((item) => !isAdultItem(item, shelf.titulo))
+    }))
+    .filter((shelf) => !ADULT_TEXT_RE.test(shelf.titulo) && shelf.itens.length > 0);
 }
 
 async function fetchJson(url) {
@@ -273,11 +266,13 @@ async function loadFallbackCatalog() {
   try {
     const data = await fetchJson(FALLBACK_CATALOG_URL);
     if (Array.isArray(data.categorias)) {
-      state.fallbackCatalog = data.categorias.map((cat) => {
-        const key = String(cat.id || '').toLowerCase();
-        const def = key === 'filmes' ? 'filme' : key === 'series' ? 'serie' : key === 'restritos' ? 'restrito' : 'canal';
-        return { id: key, nome: cat.nome || cat.id, icone: cat.icone || '📁', prateleiras: normalizeShelves(cat.prateleiras, def, cat.nome) };
-      });
+      state.fallbackCatalog = data.categorias
+        .filter((cat) => String(cat.id || '').toLowerCase() !== 'restritos')
+        .map((cat) => {
+          const key = String(cat.id || '').toLowerCase();
+          const def = key === 'filmes' ? 'filme' : key === 'series' ? 'serie' : 'canal';
+          return { id: key, nome: cat.nome || cat.id, icone: cat.icone || '📁', prateleiras: normalizeShelves(cat.prateleiras, def, cat.nome) };
+        });
     }
   } catch {}
   return state.fallbackCatalog;
@@ -297,9 +292,10 @@ async function buildComposedHome() {
 
 async function loadTabData(tabId) {
   const key = String(tabId).toLowerCase();
+  if (key === 'restritos') return null;
   if (state.loadedTabs.has(key)) return state.loadedTabs.get(key);
   const meta = state.tabsMeta.find((t) => t.id === key) || { id: key, nome: key, icone: '📁' };
-  const def = key === 'filmes' ? 'filme' : key === 'series' ? 'serie' : key === 'restritos' ? 'restrito' : 'canal';
+  const def = key === 'filmes' ? 'filme' : key === 'series' ? 'serie' : 'canal';
   const endpoint = TAB_ENDPOINTS[key];
 
   if (endpoint) {
@@ -322,10 +318,9 @@ async function loadTabData(tabId) {
   return null;
 }
 
-async function preloadAllCategories(includeRestricted = false) {
-  const keys = ['canais', 'filmes', 'series'];
-  if (includeRestricted && state.adultUnlocked && !state.hideAdult) keys.push('restritos');
-  await Promise.all(keys.map((k) => loadTabData(k)));
+async function preloadAllCategories() {
+  if (state.allTabsPreloaded) return;
+  await Promise.all(['canais', 'filmes', 'series'].map((k) => loadTabData(k)));
   state.allTabsPreloaded = true;
 }
 
@@ -333,7 +328,6 @@ function getAllItemsFlat(includeHome = false) {
   const map = new Map();
   for (const [tabKey, entry] of state.loadedTabs.entries()) {
     if (!includeHome && tabKey === 'home') continue;
-    if (tabKey === 'restritos' && (state.hideAdult || !state.adultUnlocked)) continue;
     for (const shelf of entry.prateleiras || []) {
       for (const item of shelf.itens || []) {
         if (!map.has(item.id)) map.set(item.id, { ...item, _categoria: entry.nome, _prateleira: shelf.titulo });
@@ -379,22 +373,13 @@ function applyViewMode() {
 function renderSidebar() {
   els.sidebarNav.innerHTML = '';
   state.tabsMeta.forEach((meta) => {
-    if (meta.id === 'restritos' && state.hideAdult) return;
     const cached = state.loadedTabs.get(meta.id);
     const total = cached ? (cached.prateleiras || []).reduce((acc, p) => acc + (p.itens?.length || 0), 0) : '';
-    const icon = meta.id === 'restritos' && state.adultUnlocked ? '🔓' : meta.icone;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `sidebar-item ${state.activeTab === meta.id ? 'active' : ''}`;
-    btn.innerHTML = `<span class="sidebar-item-left"><span>${icon}</span><span>${meta.nome}</span></span>${total !== '' ? `<span class="sidebar-count">${total}</span>` : ''}`;
-    btn.addEventListener('click', () => {
-      if (meta.id === 'restritos') {
-        requireAdultAccess(() => { switchTab('restritos'); setSidebarOpen(false); });
-      } else {
-        switchTab(meta.id);
-        setSidebarOpen(false);
-      }
-    });
+    btn.innerHTML = `<span class="sidebar-item-left"><span>${meta.icone}</span><span>${meta.nome}</span></span>${total !== '' ? `<span class="sidebar-count">${total}</span>` : ''}`;
+    btn.addEventListener('click', () => { switchTab(meta.id); setSidebarOpen(false); });
     els.sidebarNav.appendChild(btn);
   });
 
@@ -442,19 +427,37 @@ function createCard(item) {
   const img = card.querySelector('img');
   if (img) img.addEventListener('error', () => { img.parentElement.innerHTML = `<span class="thumb-fallback">${initials}</span>`; });
   card.querySelector('.btn-fav-card').addEventListener('click', (e) => toggleFavorite(item.id, e));
-  card.addEventListener('click', () => {
-    if (item.restrito) requireAdultAccess(() => openPlayer(item, 0));
-    else openPlayer(item, 0);
-  });
+  card.addEventListener('click', () => openPlayer(item, 0));
   return card;
 }
 
-function renderShelf(title, items) {
+function renderShelf(title, items, shelfKey = title) {
   const section = document.createElement('section');
-  section.innerHTML = `<h3 class="shelf-title">${title}</h3>`;
+  const isExpanded = state.expandedShelves.has(shelfKey) || Boolean(state.searchQuery.trim());
+  const hasMore = items.length > SHELF_PREVIEW_LIMIT;
+  const visibleItems = isExpanded ? items : items.slice(0, SHELF_PREVIEW_LIMIT);
+
+  const head = document.createElement('div');
+  head.className = 'shelf-head';
+  head.innerHTML = `<h3 class="shelf-title">${title}</h3>`;
+
+  if (hasMore) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-see-all';
+    btn.textContent = isExpanded ? 'Mostrar menos' : `Ver todos (${items.length})`;
+    btn.addEventListener('click', () => {
+      if (state.expandedShelves.has(shelfKey)) state.expandedShelves.delete(shelfKey);
+      else state.expandedShelves.add(shelfKey);
+      renderContent();
+    });
+    head.appendChild(btn);
+  }
+
+  section.appendChild(head);
   const row = document.createElement('div');
   row.className = 'shelf-row';
-  items.forEach((item) => row.appendChild(createCard(item)));
+  visibleItems.forEach((item) => row.appendChild(createCard(item)));
   section.appendChild(row);
   return section;
 }
@@ -478,7 +481,7 @@ function renderContent() {
     els.sectionTitle.textContent = `Resultados para "${state.searchQuery.trim()}"`;
     els.sectionCount.textContent = formatCount(matches.length, 'home');
     if (!matches.length) { els.shelvesContainer.innerHTML = `<p class="empty-state">${copy.vazio}</p>`; return; }
-    els.shelvesContainer.appendChild(renderShelf('Encontrados', matches));
+    els.shelvesContainer.appendChild(renderShelf('Encontrados', matches, 'search::matches'));
     return;
   }
 
@@ -488,7 +491,7 @@ function renderContent() {
     const favItems = getAllItemsFlat().filter((item) => state.favorites.has(item.id));
     els.sectionCount.textContent = formatCount(favItems.length, 'favoritos');
     if (!favItems.length) { els.shelvesContainer.innerHTML = `<p class="empty-state">${copy.vazio}</p>`; return; }
-    els.shelvesContainer.appendChild(renderShelf('Guardados na sua lista', favItems));
+    els.shelvesContainer.appendChild(renderShelf('Guardados na sua lista', favItems, 'favs::list'));
     return;
   }
 
@@ -505,14 +508,14 @@ function renderContent() {
   if (state.activeTab === 'home' && state.recentIds.length) {
     const byId = new Map(getAllItemsFlat().map((i) => [i.id, i]));
     const recents = state.recentIds.map((id) => byId.get(id)).filter(Boolean);
-    if (recents.length) els.shelvesContainer.appendChild(renderShelf('Continuar assistindo', recents));
+    if (recents.length) els.shelvesContainer.appendChild(renderShelf('Continuar assistindo', recents, 'home::recent'));
   }
 
   let totalVisible = 0;
   for (const shelf of entry.prateleiras || []) {
     if (shelf.itens?.length) {
       totalVisible += shelf.itens.length;
-      els.shelvesContainer.appendChild(renderShelf(shelf.titulo, shelf.itens));
+      els.shelvesContainer.appendChild(renderShelf(shelf.titulo, shelf.itens, `${state.activeTab}::${shelf.titulo}`));
     }
   }
   els.sectionCount.textContent = formatCount(totalVisible);
@@ -534,7 +537,7 @@ async function switchTab(tabId, { resetSearch = true } = {}) {
   renderSidebar();
   els.shelvesContainer.innerHTML = '<div class="loading-spinner">A carregar...</div>';
 
-  if (key === 'favoritos') await preloadAllCategories(true);
+  if (key === 'favoritos') await preloadAllCategories();
   else await loadTabData(key);
 
   renderSidebar();
@@ -578,7 +581,7 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
   }
 
   state.currentSourceIndex = index;
-  const prefixo = state.currentItem?.tipo === 'canal' ? 'Ao vivo' : state.currentItem?.tipo === 'serie' ? 'Série' : state.currentItem?.tipo === 'restrito' ? 'Restrito' : 'Filme';
+  const prefixo = state.currentItem?.tipo === 'canal' ? 'Ao vivo' : state.currentItem?.tipo === 'serie' ? 'Série' : 'Filme';
   els.playerSourceBadge.textContent = `${prefixo} • ${fonte.nome || 'Principal'}`;
   els.loaderMessage.textContent = 'A ligar...';
   els.playerLoader.classList.remove('hidden');
@@ -694,28 +697,25 @@ function bindEvents() {
 
   els.btnPinSettings?.addEventListener('click', () => {
     setSidebarOpen(false);
-    openPinModal({ mode: state.pin ? 'settings' : 'setup' });
+    openPinModal(state.pin ? 'settings' : 'setup');
   });
   els.btnClosePin?.addEventListener('click', closePinModal);
   els.btnPinSubmit?.addEventListener('click', () => {
     const mode = els.pinModal.dataset.mode;
     const val = els.pinInput.value.trim();
-    state.hideAdult = els.hideAdultCheckbox.checked;
-    localStorage.setItem(STORAGE_HIDE_ADULT_KEY, state.hideAdult ? '1' : '0');
 
     if (mode === 'setup') {
       if (!/^\d{4}$/.test(val)) {
-        els.pinError.textContent = 'Use exactamente 4 dígitos.';
+        els.pinError.textContent = 'Use exatamente 4 dígitos.';
         els.pinError.classList.remove('hidden');
         return;
       }
       state.pin = val;
       localStorage.setItem(STORAGE_PIN_KEY, val);
-      state.adultUnlocked = true;
-      const cb = state.pinCallback;
+      state.hideAdult = els.hideAdultCheckbox.checked;
+      localStorage.setItem(STORAGE_HIDE_ADULT_KEY, state.hideAdult ? '1' : '0');
       closePinModal();
-      renderSidebar();
-      cb?.();
+      renderContent();
       return;
     }
 
@@ -724,12 +724,10 @@ function bindEvents() {
       els.pinError.classList.remove('hidden');
       return;
     }
-    state.adultUnlocked = true;
-    const cb = state.pinCallback;
+    state.hideAdult = els.hideAdultCheckbox.checked;
+    localStorage.setItem(STORAGE_HIDE_ADULT_KEY, state.hideAdult ? '1' : '0');
     closePinModal();
-    if (state.hideAdult && state.activeTab === 'restritos') switchTab('home');
-    else renderSidebar();
-    cb?.();
+    renderContent();
   });
 
   els.btnPinReset?.addEventListener('click', () => {
@@ -740,17 +738,17 @@ function bindEvents() {
       return;
     }
     state.pin = '';
-    state.adultUnlocked = false;
+    state.hideAdult = true;
     localStorage.removeItem(STORAGE_PIN_KEY);
+    localStorage.setItem(STORAGE_HIDE_ADULT_KEY, '1');
     closePinModal();
-    if (state.activeTab === 'restritos') switchTab('home');
-    else renderSidebar();
+    renderContent();
   });
 
   els.searchInput.addEventListener('input', async (e) => {
     state.searchQuery = e.target.value;
     els.clearSearch.classList.toggle('hidden', !state.searchQuery);
-    if (state.searchQuery.trim()) await preloadAllCategories(true);
+    if (state.searchQuery.trim()) await preloadAllCategories();
     renderContent();
   });
   els.clearSearch.addEventListener('click', () => {
