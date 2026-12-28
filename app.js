@@ -51,6 +51,7 @@ const state = {
   currentEpisodeIndex: 0,
   currentSourceIndex: 0,
   currentSourcesList: [],
+  currentStreamUrl: '',
   hls: null,
   toastTimer: null,
   lastSaveTs: 0
@@ -100,6 +101,9 @@ const els = {
   videoElement: document.getElementById('videoElement'),
   playerLoader: document.getElementById('playerLoader'),
   loaderMessage: document.getElementById('loaderMessage'),
+  playerFallbackActions: document.getElementById('playerFallbackActions'),
+  btnOpenExternal: document.getElementById('btnOpenExternal'),
+  btnCopyStreamUrl: document.getElementById('btnCopyStreamUrl'),
   playerToast: document.getElementById('playerToast')
 };
 
@@ -182,9 +186,7 @@ function openPinModal(mode = state.pin ? 'settings' : 'setup') {
   setTimeout(() => els.pinInput?.focus(), 50);
 }
 
-function closePinModal() {
-  els.pinModal?.classList.add('hidden');
-}
+function closePinModal() { els.pinModal?.classList.add('hidden'); }
 
 const normalizeSources = (item) => {
   const raw = Array.isArray(item.fontes) && item.fontes.length
@@ -307,8 +309,10 @@ async function loadTabData(tabId) {
       const rawShelves = Array.isArray(data.prateleiras) ? data.prateleiras
         : Array.isArray(data.categorias) ? (data.categorias.find((c) => String(c.id).toLowerCase() === key)?.prateleiras || []) : data;
       const entry = { id: key, nome: data.nome || meta.nome, icone: data.icone || meta.icone, prateleiras: normalizeShelves(rawShelves, def, meta.nome) };
-      state.loadedTabs.set(key, entry);
-      return entry;
+      if (key !== 'home' || entry.prateleiras.length) {
+        state.loadedTabs.set(key, entry);
+        return entry;
+      }
     } catch {}
   }
   if (key === 'home') {
@@ -370,9 +374,7 @@ function setSidebarOpen(open) {
 
 function applyViewMode() {
   els.shelvesContainer?.classList.toggle('grid-mode', state.viewMode === 'grid');
-  if (els.btnViewToggle) {
-    els.btnViewToggle.textContent = state.viewMode === 'grid' ? '⊞ Grelha' : '☰ Carrossel';
-  }
+  if (els.btnViewToggle) els.btnViewToggle.textContent = state.viewMode === 'grid' ? '⊞ Grelha' : '☰ Carrossel';
 }
 
 function renderSidebar() {
@@ -478,9 +480,7 @@ function renderContent() {
 
   if (q) {
     els.heroBanner?.classList.add('hidden');
-    const pool = state.activeTab === 'favoritos'
-      ? getAllItemsFlat().filter((i) => state.favorites.has(i.id))
-      : getAllItemsFlat();
+    const pool = state.activeTab === 'favoritos' ? getAllItemsFlat().filter((i) => state.favorites.has(i.id)) : getAllItemsFlat();
     const matches = pool.filter((item) =>
       item.nome.toLowerCase().includes(q) ||
       (item._categoria || '').toLowerCase().includes(q) ||
@@ -560,6 +560,24 @@ function showToast(msg) {
   state.toastTimer = setTimeout(() => els.playerToast.classList.add('hidden'), 3200);
 }
 
+function setPlayerError(message, url = '') {
+  state.currentStreamUrl = url;
+  els.playerLoader?.classList.remove('hidden');
+  els.playerLoader?.classList.add('is-error');
+  if (els.loaderMessage) els.loaderMessage.textContent = message;
+  if (els.btnOpenExternal) {
+    els.btnOpenExternal.href = url || '#';
+    els.btnOpenExternal.classList.toggle('hidden', !url);
+  }
+  els.playerFallbackActions?.classList.toggle('hidden', !url);
+}
+
+function setPlayerLoading(message = 'A ligar...') {
+  els.playerLoader?.classList.remove('hidden', 'is-error');
+  if (els.loaderMessage) els.loaderMessage.textContent = message;
+  els.playerFallbackActions?.classList.add('hidden');
+}
+
 function destroyHls() { if (state.hls) { state.hls.destroy(); state.hls = null; } }
 function getCurrentEpisode() { return state.currentSeasons[state.currentSeasonIndex]?.episodios?.[state.currentEpisodeIndex] || null; }
 
@@ -580,16 +598,14 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
   state.currentSourcesList = fontes || [];
   const fonte = state.currentSourcesList[index];
   if (!fonte || !fonte.url) {
-    if (els.loaderMessage) els.loaderMessage.textContent = 'Sem fonte válida disponível.';
-    els.playerLoader?.classList.remove('hidden');
+    setPlayerError('Sem fonte válida disponível.');
     return;
   }
 
   state.currentSourceIndex = index;
   const prefixo = state.currentItem?.tipo === 'canal' ? 'Ao vivo' : state.currentItem?.tipo === 'serie' ? 'Série' : 'Filme';
   if (els.playerSourceBadge) els.playerSourceBadge.textContent = `${prefixo} • ${fonte.nome || 'Principal'}`;
-  if (els.loaderMessage) els.loaderMessage.textContent = 'A ligar...';
-  els.playerLoader?.classList.remove('hidden');
+  setPlayerLoading('A ligar...');
   renderSourcesMenuForList(state.currentSourcesList);
   destroyHls();
 
@@ -598,12 +614,16 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
   const url = fonte.url;
   const isHls = /\.m3u8(\?.*)?$/i.test(url);
   const isMixedContent = window.location.protocol === 'https:' && /^http:\/\//i.test(url);
-  if (isMixedContent) showToast('Aviso: stream HTTP em página HTTPS.');
-
   const resumeTime = state.currentItem?.tipo !== 'canal' && resumeKey ? (state.progress[resumeKey]?.time || 0) : 0;
+
+  if (isMixedContent) {
+    setPlayerError('Bloqueado por Mixed Content ou CORS (stream HTTP em site HTTPS).', url);
+    return;
+  }
 
   const onReady = () => {
     els.playerLoader?.classList.add('hidden');
+    els.playerLoader?.classList.remove('is-error');
     if (resumeTime > 10 && video.duration && resumeTime < video.duration - 15) {
       video.currentTime = resumeTime;
       showToast(`Retomando em ${Math.floor(resumeTime / 60)}m${resumeTime % 60}s`);
@@ -615,10 +635,7 @@ function playSourceOnList(fontes, index, autoFailover, resumeKey = '') {
     if (autoFailover && index + 1 < state.currentSourcesList.length) {
       playSourceOnList(state.currentSourcesList, index + 1, true, resumeKey);
     } else {
-      els.playerLoader?.classList.remove('hidden');
-      if (els.loaderMessage) {
-        els.loaderMessage.textContent = isMixedContent ? 'Bloqueado por Mixed Content ou CORS.' : 'Não foi possível reproduzir este sinal.';
-      }
+      setPlayerError('Bloqueado por CORS ou sinal indisponível no navegador.', url);
     }
   };
 
@@ -697,6 +714,7 @@ function closePlayer() {
   els.playerModal?.classList.add('hidden');
   state.currentItem = null;
   state.currentSourcesList = [];
+  state.currentStreamUrl = '';
   if (state.activeTab === 'home') renderContent();
 }
 
@@ -749,6 +767,16 @@ function bindEvents() {
     localStorage.setItem(STORAGE_HIDE_ADULT_KEY, '1');
     closePinModal();
     renderContent();
+  });
+
+  els.btnCopyStreamUrl?.addEventListener('click', async () => {
+    if (!state.currentStreamUrl) return;
+    try {
+      await navigator.clipboard?.writeText(state.currentStreamUrl);
+      showToast('URL copiado.');
+    } catch {
+      showToast('Não foi possível copiar.');
+    }
   });
 
   els.searchInput?.addEventListener('input', async (e) => {
