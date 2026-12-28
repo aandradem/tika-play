@@ -9,7 +9,7 @@
           "id": "ch-tvbrasil-br",
           "tipo": "canal",
           "nome": "TV Brasil",
-          "logo": ".https://img.onetv.plus/icones_channels/TV_brasil_2.png",
+          "logo": "https://img.onetv.plus/icones_channels/TV_brasil_2.png",
           "banner": "./logos/tvbrasil.png",
           "sinopse": "Programação pública nacional, jornalismo e cultura em direto.",
           "fontes": [
