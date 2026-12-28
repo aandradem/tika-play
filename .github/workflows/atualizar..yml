@@ -21,6 +21,10 @@ jobs:
       - name: Atualizar catálogo
         env:
           CATALOGO_M3U_URL: ${{ vars.CATALOGO_M3U_URL }}
+          MAX_CANAIS: ${{ vars.MAX_CANAIS }}
+          MAX_FILMES: ${{ vars.MAX_FILMES }}
+          MAX_SERIES: ${{ vars.MAX_SERIES }}
+          MAX_RESTRITOS: ${{ vars.MAX_RESTRITOS }}
         run: python scripts/gerar_catalogos.py
 
       - name: Validar JSONs
@@ -30,8 +34,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for arq in data/canais.json data/filmes.json data/series.json data/catalogo.json; do
-            [ -e "$arq" ] && git add "$arq"
+          for arq in data/canais.json data/filmes.json data/series.json data/restritos.json data/catalogo.json; do
+            if [ -f "$arq" ]; then
+              size=$(stat -c%s "$arq")
+              if [ "$size" -gt 94371840 ]; then
+                echo "[SKIP] $arq excede 90 MB ($size bytes); não será commitado."
+                continue
+              fi
+              git add "$arq"
+            fi
           done
           if ! git diff --staged --quiet; then
             git commit -m "chore: atualiza catalogos"
