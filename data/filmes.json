@@ -6,16 +6,16 @@
       "titulo": "Em alta",
       "itens": [
         {
-          "id": "mov-sintel-2010",
+          "id": "a-odisseia",
           "tipo": "filme",
           "nome": "A Odisseia "
           "ano": "2026",
           "logo": "https://image.tmdb.org/t/p/w500/m0ehGErq8GTLK4WZxaq9QLGAR3u.jpg",
-          "banner": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Sintel_movie_poster.jpg/1280px-Sintel_movie_poster.jpg",
+          "banner": "https://image.tmdb.org/t/p/w500/m0ehGErq8GTLK4WZxaq9QLGAR3u.jpg",
           "sinopse": "Uma jovem guerreira cruza terras geladas e perigosas em busca do dragão que criou.",
           "fontes": [
             { "nome": "1080p (Principal)", "url": "http://minhamelhordns.vip:80/movie/65689527/29278256/2397451.mp4" },
-            { "nome": "720p (Reserva)", "url": "https://exemplo.com/sintel-720p.mp4" }
+            { "nome": "720p (Reserva)", "url": "http://minhamelhordns.vip:80/movie/65689527/29278256/2397451.mp4" }
           ]
         },
         {
